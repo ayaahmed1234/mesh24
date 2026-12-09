@@ -1,0 +1,44 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../domain/usecases/prediction_usecases.dart';
+import 'prediction_state.dart';
+
+class PredictionCubit extends Cubit<PredictionState> {
+  PredictionCubit({
+    required this._getLatestPredictionUseCase,
+    required this._calculatePredictionUseCase,
+  }) : super(const PredictionInitial());
+
+  final GetLatestPredictionUseCase _getLatestPredictionUseCase;
+  final CalculatePredictionUseCase _calculatePredictionUseCase;
+
+  Future<void> loadLatestPrediction() async {
+    emit(const PredictionLoading());
+    final result = await _getLatestPredictionUseCase();
+    result.fold(
+      onSuccess: (prediction) {
+        if (prediction == null) {
+          emit(const PredictionEmpty());
+        } else {
+          emit(PredictionSuccess(prediction));
+        }
+      },
+      onFailure: (failure) => emit(PredictionError(failure.message)),
+    );
+  }
+
+  Future<void> calculatePrediction({
+    required int mentalFatigue,
+    required int resourceAllocation,
+  }) async {
+    emit(const PredictionLoading());
+    final result = await _calculatePredictionUseCase(
+      mentalFatigue: mentalFatigue,
+      resourceAllocation: resourceAllocation,
+    );
+    result.fold(
+      onSuccess: (prediction) => emit(PredictionSuccess(prediction)),
+      onFailure: (failure) => emit(PredictionError(failure.message)),
+    );
+  }
+}
