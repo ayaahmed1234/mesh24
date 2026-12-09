@@ -1,37 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../../core/router/routes.dart';
-import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_text_style.dart';
-import '../../../../core/widgets/app_button.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../sections/sign_in_form_section.dart';
+import '../widgets/auth_header_decoration.dart';
 
+/// Sign-in screen composing the decorative header and sign-in form section.
 class SignInView extends StatelessWidget {
   const SignInView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Sign in')),
-      body: Padding(
-        padding: const EdgeInsets.all(AppSpacing.pageMargin),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text('Sign in placeholder', style: AppTextStyle.headlineMd),
-            const SizedBox(height: AppSpacing.gutterLg),
-            AppButton(
-              label: 'Sign in',
-              onPressed: () => context.goNamed(AppRoutes.homeName),
-            ),
-            const SizedBox(height: AppSpacing.gutterSm),
-            AppButton(
-              label: 'Create account',
-              variant: AppButtonVariant.outlined,
-              onPressed: () => context.pushNamed(AppRoutes.createAccountName),
-            ),
-          ],
-        ),
+    return const Scaffold(
+      backgroundColor: AppColors.surface,
+      body: Stack(
+        children: [
+          AuthHeaderDecoration(),
+          SignInFormSection(),
+        ],
       ),
     );
   }
