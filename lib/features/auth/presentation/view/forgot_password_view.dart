@@ -1,24 +1,17 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_text_style.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../sections/forgot_password_form_section.dart';
 
+/// Forgot-password screen composing the reset-password form section.
 class ForgotPasswordView extends StatelessWidget {
   const ForgotPasswordView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Reset password')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.pageMargin),
-          child: Text(
-            'Forgot password placeholder',
-            style: AppTextStyle.headlineMd,
-          ),
-        ),
-      ),
+    return const Scaffold(
+      backgroundColor: AppColors.surface,
+      body: ForgotPasswordFormSection(),
     );
   }
 }

@@ -47,6 +47,8 @@ class _SignInFormSectionState extends State<SignInFormSection> {
   }
 
   void _handleAuthState(BuildContext context, AuthState state) {
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+
     if (state is AuthError) {
       AppToast.showError(context, state.message);
       return;
