@@ -76,8 +76,50 @@
 - [x] **Bug Fix — Home Dashboard State After Failed Prediction**: Scoped a dedicated `PredictionCubit` to `HomeView` and added route-return refresh in `HomeDashboardSection` so calculation failures never put Home into an error state (`lib/features/check_in/presentation/view/home_view.dart`, `lib/features/check_in/presentation/sections/home_dashboard_section.dart`).
 
 ## Open items
-- Remove `AppConfig.debugForceCheckInState` (`REMOVE BEFORE DELIVERY`) in `lib/core/config/app_config.dart` before production release.
-- Remove `AppConfig.debugForcePredictionError` (`REMOVE BEFORE DELIVERY`) in `lib/core/config/app_config.dart` before production release.
+- Confirm ranges (Job level, Mental Fatigue, Resource Allocation) in `AppConfig`.
+- Confirm Low/Moderate/High burn rate thresholds (`burnRateLowThreshold`, `burnRateHighThreshold`) in `AppConfig`.
+- Finalize API contract with the backend teammate (including atomic check-in submit + prediction).
+- Retrain model with Gender.
+- Weekly reminder notification when the check-in opens (local notifications or backend).
 
-## Next
-- Weekly reminder notification when the check-in opens (needs local notifications or backend).
+# Progress — Step 11: App Identity
+
+- [x] **Native App Identity Updated**:
+  - **Identifier**: `com.mesh247.app` (`com.mesh247.app.RunnerTests` for iOS `RunnerTests`)
+  - **Display name**: `mesh 24/7`
+  - **Dart package name note**: The Dart `name:` in `pubspec.yaml` (`mesh24`) was intentionally NOT changed so existing `package:` imports remain intact; Dart code continues to use `AppConfig.appName`.
+  - **Files changed**:
+    - Android: `android/app/build.gradle.kts` (`namespace`, `applicationId`), `android/app/src/main/AndroidManifest.xml` (`android:label`), moved `MainActivity.kt` to `android/app/src/main/kotlin/com/mesh247/app/MainActivity.kt` and removed old `com/example/mesh24` folder.
+    - iOS: `ios/Runner.xcodeproj/project.pbxproj` (`PRODUCT_BUNDLE_IDENTIFIER`), `ios/Runner/Info.plist` (`CFBundleDisplayName`, `CFBundleName`).
+    - Web / Desktop display titles: `web/index.html`, `web/manifest.json`, `windows/runner/main.cpp`, `windows/runner/Runner.rc`, `linux/runner/my_application.cc`.
+
+# Progress — Step 10: Cleanup Before Delivery
+
+- [x] **All Screens Complete**: All 14 screens (Splash, Onboarding, Sign in, Create account, Forgot password, Work profile, Home, Weekly check-in, Calculating, Result and explanation, History, History empty, Profile, Error) are implemented and wired.
+- [x] **Removed Temporary Debug Flags**:
+  - Removed `DebugCheckInState`, `AppConfig.debugForceCheckInState`, and `AppConfig.debugForcePredictionError` from `lib/core/config/app_config.dart`.
+  - Removed forced-state branch in `GetCheckInAvailabilityUseCase` (`lib/features/check_in/domain/usecases/get_check_in_availability_usecase.dart`), keeping the real rolling 7-day logic, first check-in always open, and failed-prediction-does-not-count-as-check-in rules intact.
+  - Removed `debugForcePredictionError` check and unused `failures.dart` import from `PredictionMockDataSource` (`lib/features/prediction/data/datasources/prediction_mock_datasource.dart`).
+  - Updated comments in `CheckInStatusState` and `HomeCheckInCard`.
+  - **Unused UI state note**: The `"locked"` UI state in `CheckInStatusState` (`lib/features/check_in/presentation/widgets/check_in_status_state.dart`) and `HomeCheckInCard` (`lib/features/check_in/presentation/widgets/home_check_in_card.dart`) is kept intact so nothing breaks, and is currently unused by the real availability logic.
+- [x] **Hardcoded Values Audit**:
+  - Replaced hardcoded `7 days` in `CheckInStatusState` with `${AppConfig.checkInIntervalDays}`.
+  - Verified no hardcoded weekday names exist in `lib/` and `"mesh 24/7"` appears only in `AppConfig.appName`.
+  - Remaining non-trivial/intentional constants left in place: `AppValidators.minPasswordLength` (`8`) and full-name minimum length (`2`) in `lib/core/utils/app_validators.dart`, plus mock formula weights and seed offsets in `lib/features/*/data/mock/` and `PredictionMockDataSource`.
+- [x] **Updated `APP_SPEC.md`**: Updated navigation (4 tabs), rolling 7-day check-in rule (removing Thursday–Saturday / weekday windows), check-in states (noting unused `locked` state), atomic submit + prediction requirement, planned weekly reminder notification, and Error screen cases.
+
+# Progress — Step 12a: Branding Assets Generator
+
+- [x] **Created Branding Generator**: Added `tool/generate_branding_test.dart` to render the existing Splash logo mark (`BrandLogoBadge`: `AppColors.accent` rounded square with `AppColors.primary` gauge arc and needle) via `CustomPainter` / `Canvas` at high resolution without text or `google_fonts`:
+  - `assets/branding/app_icon.png` (`1024x1024`, opaque `AppColors.primary` background, mark sized at `55%` inside the central `66%` Android adaptive-icon safe zone).
+  - `assets/branding/splash_logo.png` (`512x512`, transparent background, mark only).
+- [ ] **Run Generator**: Run the following command to generate the PNG files:
+  ```
+  flutter test tool/generate_branding_test.dart
+  ```
+- **Note**: You can replace `assets/branding/app_icon.png` (and/or `assets/branding/splash_logo.png`) later with a custom-designed logo and rerun the icon/splash generation commands from Step 12.
+
+# Progress — Step 12: App Icon & Native Splash (Blocked)
+
+- [ ] **Blocked — Missing `assets/branding/app_icon.png`**: Checked `assets/branding/` before modifying `pubspec.yaml`, and `assets/branding/app_icon.png` (and `assets/branding/splash_logo.png`) does not exist yet. Stopped without creating any images or editing `pubspec.yaml`.
+  - Run `flutter test tool/generate_branding_test.dart` (from Step 12a) or place your `1024x1024` `assets/branding/app_icon.png` file in place, then re-run Step 12.

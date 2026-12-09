@@ -1,6 +1,3 @@
-/// Debug override states for weekly check-in availability.
-enum DebugCheckInState { open, locked, alreadySubmitted }
-
 /// Central application configuration.
 ///
 /// Holds environment endpoints, mock-vs-real switch, check-in interval days,
@@ -26,14 +23,6 @@ class AppConfig {
 
   /// Rolling interval in days before the next weekly check-in opens.
   static const int checkInIntervalDays = 7;
-
-  /// Temporary debug override for weekly check-in availability state.
-  /// REMOVE BEFORE DELIVERY
-  static const DebugCheckInState? debugForceCheckInState = null;
-
-  /// Temporary debug flag to force a connection error during prediction.
-  /// REMOVE BEFORE DELIVERY
-  static const bool debugForcePredictionError = false;
 
   /// Job level range (unconfirmed, kept here for easy adjustment).
   static const int jobLevelMin = 0;

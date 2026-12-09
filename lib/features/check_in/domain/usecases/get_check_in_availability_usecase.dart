@@ -18,29 +18,6 @@ class GetCheckInAvailabilityUseCase {
   Future<ApiResult<CheckInAvailabilityEntity>> call({DateTime? now}) async {
     final current = now ?? DateTime.now();
 
-    final forcedState = AppConfig.debugForceCheckInState;
-    if (forcedState != null) {
-      final sampleNextOpen = current.add(const Duration(days: 4));
-      return ApiResult.success(switch (forcedState) {
-        DebugCheckInState.open => const CheckInAvailabilityEntity(
-          isOpen: true,
-          nextOpenDate: null,
-          hasSubmittedRecently: false,
-        ),
-        DebugCheckInState.locked => CheckInAvailabilityEntity(
-          isOpen: false,
-          nextOpenDate: sampleNextOpen,
-          hasSubmittedRecently: false,
-        ),
-        DebugCheckInState.alreadySubmitted => CheckInAvailabilityEntity(
-          isOpen: false,
-          nextOpenDate: sampleNextOpen,
-          hasSubmittedRecently: true,
-          lastSubmittedAt: current.subtract(const Duration(days: 3)),
-        ),
-      });
-    }
-
     final latestPredictionResult = await _predictionRepository
         .getLatestPrediction();
     final hasNoSavedPrediction = latestPredictionResult.fold(

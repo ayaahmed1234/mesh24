@@ -1,5 +1,4 @@
 import '../../../../core/config/app_config.dart';
-import '../../../../core/error/failures.dart';
 import '../../../check_in/data/mock/check_in_mock_data.dart';
 import '../../../check_in/data/models/check_in_model.dart';
 import '../../../profile/domain/entities/work_profile_entity.dart';
@@ -23,10 +22,6 @@ class PredictionMockDataSource implements PredictionRemoteDataSource {
     WorkProfileEntity? profile,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 900));
-
-    if (AppConfig.debugForcePredictionError) {
-      throw const NetworkFailure();
-    }
 
     final workHours = profile?.workHoursPerDay ?? AppConfig.defaultWorkHours;
     final hasWfh = profile?.hasWfhSetup ?? true;

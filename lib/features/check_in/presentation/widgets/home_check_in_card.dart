@@ -9,7 +9,7 @@ import '../../../../core/widgets/app_card.dart';
 import '../../domain/entities/check_in_entity.dart';
 
 /// Pure action card reflecting the check-in availability states on Home:
-/// open, already submitted (waiting for next interval), or locked (debug).
+/// open, already submitted (waiting for next interval), or locked.
 class HomeCheckInCard extends StatelessWidget {
   const HomeCheckInCard({
     super.key,

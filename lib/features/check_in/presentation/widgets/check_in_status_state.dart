@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_empty_state_widget.dart';
 import '../../domain/entities/check_in_entity.dart';
 
-/// Displays non-open check-in states (already submitted or debug-forced locked)
+/// Displays non-open check-in states (already submitted or locked)
 /// using Steady's centered empty/locked state style.
 class CheckInStatusState extends StatelessWidget {
   const CheckInStatusState({
@@ -25,7 +26,7 @@ class CheckInStatusState extends StatelessWidget {
     if (availability.isAlreadySubmitted) {
       final dateText = nextOpenLabel.isNotEmpty
           ? 'Your next check-in opens on $nextOpenLabel.'
-          : 'Your next check-in will open in 7 days.';
+          : 'Your next check-in will open in ${AppConfig.checkInIntervalDays} days.';
       return AppEmptyStateWidget(
         icon: Icons.check_circle_outline_rounded,
         iconColor: AppColors.decrease,
