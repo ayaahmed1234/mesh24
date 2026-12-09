@@ -16,15 +16,6 @@ class CheckInRealDataSource implements CheckInRemoteDataSource {
   }
 
   @override
-  Future<bool> hasSubmittedThisWeek() async {
-    final data = await _apiConsumer.get('/check-ins/status');
-    if (data is Map<String, dynamic>) {
-      return data['submitted_this_week'] as bool? ?? false;
-    }
-    return false;
-  }
-
-  @override
   Future<CheckInModel> submitCheckIn({
     required int mentalFatigue,
     required int resourceAllocation,

@@ -3,10 +3,8 @@ import '../../../../core/config/app_config.dart';
 import '../entities/check_in_entity.dart';
 import '../repositories/check_in_repository.dart';
 
-/// Determines whether the weekly check-in window is currently open or locked.
-///
-/// Uses [AppConfig.checkInOpenWeekdays] as the single source of truth for
-/// allowed weekdays (currently Thursday to Saturday).
+/// Determines whether the weekly check-in is open or waiting based on a rolling
+/// [AppConfig.checkInIntervalDays]-day interval from the last submission.
 class GetCheckInAvailabilityUseCase {
   const GetCheckInAvailabilityUseCase(this._repository);
 
@@ -14,41 +12,60 @@ class GetCheckInAvailabilityUseCase {
 
   Future<ApiResult<CheckInAvailabilityEntity>> call({DateTime? now}) async {
     final current = now ?? DateTime.now();
-    final isWindowOpen = AppConfig.checkInOpenWeekdays.contains(current.weekday);
-    final nextOpenDate = _calculateNextOpenDate(current, isWindowOpen);
 
-    final submittedResult = await _repository.hasSubmittedThisWeek();
+    final forcedState = AppConfig.debugForceCheckInState;
+    if (forcedState != null) {
+      final sampleNextOpen = current.add(const Duration(days: 4));
+      return ApiResult.success(switch (forcedState) {
+        DebugCheckInState.open => const CheckInAvailabilityEntity(
+          isOpen: true,
+          nextOpenDate: null,
+          hasSubmittedRecently: false,
+        ),
+        DebugCheckInState.locked => CheckInAvailabilityEntity(
+          isOpen: false,
+          nextOpenDate: sampleNextOpen,
+          hasSubmittedRecently: false,
+        ),
+        DebugCheckInState.alreadySubmitted => CheckInAvailabilityEntity(
+          isOpen: false,
+          nextOpenDate: sampleNextOpen,
+          hasSubmittedRecently: true,
+          lastSubmittedAt: current.subtract(const Duration(days: 3)),
+        ),
+      });
+    }
+
     final latestResult = await _repository.getLatestCheckIn();
 
-    return submittedResult.fold(
-      onSuccess: (hasSubmitted) {
-        final lastSubmittedAt = latestResult.dataOrNull?.submittedAt;
+    return latestResult.fold(
+      onSuccess: (latestCheckIn) {
+        final lastSubmittedAt = latestCheckIn?.submittedAt;
+        if (lastSubmittedAt == null) {
+          return const ApiResult.success(
+            CheckInAvailabilityEntity(
+              isOpen: true,
+              nextOpenDate: null,
+              hasSubmittedRecently: false,
+            ),
+          );
+        }
+
+        final nextOpenDate = lastSubmittedAt.add(
+          const Duration(days: AppConfig.checkInIntervalDays),
+        );
+        final isOpen = !current.isBefore(nextOpenDate);
+
         return ApiResult.success(
           CheckInAvailabilityEntity(
-            isWindowOpen: isWindowOpen,
-            hasSubmittedThisWeek: hasSubmitted,
+            isOpen: isOpen,
             nextOpenDate: nextOpenDate,
+            hasSubmittedRecently: !isOpen,
             lastSubmittedAt: lastSubmittedAt,
           ),
         );
       },
       onFailure: ApiResult.failure,
     );
-  }
-
-  DateTime _calculateNextOpenDate(DateTime current, bool isWindowOpen) {
-    final openDays = AppConfig.checkInOpenWeekdays;
-    if (openDays.isEmpty) return current;
-
-    final startOfToday = DateTime(current.year, current.month, current.day);
-    // Search forward up to 7 days for the next opening day.
-    final startOffset = isWindowOpen ? 1 : 0;
-    for (int offset = startOffset; offset <= 7; offset++) {
-      final candidate = startOfToday.add(Duration(days: offset));
-      if (openDays.contains(candidate.weekday)) {
-        return candidate;
-      }
-    }
-    return startOfToday;
   }
 }

@@ -6,10 +6,12 @@ import '../../features/auth/presentation/view/forgot_password_view.dart';
 import '../../features/auth/presentation/view/onboarding_view.dart';
 import '../../features/auth/presentation/view/sign_in_view.dart';
 import '../../features/auth/presentation/view/splash_view.dart';
+import '../../features/check_in/domain/entities/check_in_entity.dart';
 import '../../features/check_in/presentation/view/home_view.dart';
 import '../../features/check_in/presentation/view/weekly_check_in_view.dart';
 import '../../features/history/presentation/view/history_empty_view.dart';
 import '../../features/history/presentation/view/history_view.dart';
+import '../../features/prediction/domain/entities/prediction_entity.dart';
 import '../../features/prediction/presentation/view/calculating_view.dart';
 import '../../features/prediction/presentation/view/error_view.dart';
 import '../../features/prediction/presentation/view/result_view.dart';
@@ -149,12 +151,22 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.calculating,
         name: AppRoutes.calculatingName,
-        builder: (context, state) => const CalculatingView(),
+        builder: (context, state) {
+          final checkIn = state.extra is CheckInEntity
+              ? state.extra as CheckInEntity
+              : null;
+          return CalculatingView(checkIn: checkIn);
+        },
       ),
       GoRoute(
         path: AppRoutes.result,
         name: AppRoutes.resultName,
-        builder: (context, state) => const ResultView(),
+        builder: (context, state) {
+          final prediction = state.extra is PredictionEntity
+              ? state.extra as PredictionEntity
+              : null;
+          return ResultView(prediction: prediction);
+        },
       ),
       GoRoute(
         path: AppRoutes.historyEmpty,

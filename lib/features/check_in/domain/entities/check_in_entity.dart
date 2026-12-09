@@ -24,25 +24,26 @@ class CheckInEntity extends Equatable {
 
 class CheckInAvailabilityEntity extends Equatable {
   const CheckInAvailabilityEntity({
-    required this.isWindowOpen,
-    required this.hasSubmittedThisWeek,
+    required this.isOpen,
     required this.nextOpenDate,
+    required this.hasSubmittedRecently,
     this.lastSubmittedAt,
   });
 
-  final bool isWindowOpen;
-  final bool hasSubmittedThisWeek;
-  final DateTime nextOpenDate;
+  final bool isOpen;
+  final DateTime? nextOpenDate;
+  final bool hasSubmittedRecently;
   final DateTime? lastSubmittedAt;
 
-  bool get canSubmit => isWindowOpen && !hasSubmittedThisWeek;
-  bool get isLocked => !canSubmit;
+  bool get canSubmit => isOpen;
+  bool get isAlreadySubmitted => !isOpen && hasSubmittedRecently;
+  bool get isLocked => !isOpen && !hasSubmittedRecently;
 
   @override
   List<Object?> get props => [
-    isWindowOpen,
-    hasSubmittedThisWeek,
+    isOpen,
     nextOpenDate,
+    hasSubmittedRecently,
     lastSubmittedAt,
   ];
 }

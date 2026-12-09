@@ -1,9 +1,17 @@
+import '../../../../core/error/failures.dart';
 import '../mock/auth_mock_data.dart';
 import '../models/user_model.dart';
 import 'auth_remote_datasource.dart';
 
 class AuthMockDataSource implements AuthRemoteDataSource {
-  UserModel? _currentUser = AuthMockData.defaultUser;
+  final Map<String, ({UserModel user, String password})> _accounts = {
+    AuthMockData.demoEmail: (
+      user: AuthMockData.defaultUser,
+      password: AuthMockData.demoPassword,
+    ),
+  };
+
+  UserModel? _currentUser;
 
   @override
   Future<UserModel> signIn({
@@ -11,12 +19,16 @@ class AuthMockDataSource implements AuthRemoteDataSource {
     required String password,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 500));
-    _currentUser = UserModel(
-      id: AuthMockData.defaultUser.id,
-      fullName: AuthMockData.defaultUser.fullName,
-      email: email,
-      hasCompletedWorkProfile: true,
-    );
+    final normalizedEmail = email.trim().toLowerCase();
+    final record = _accounts[normalizedEmail];
+
+    if (record == null || record.password != password) {
+      throw const UnauthorizedFailure(message: 'Invalid email or password.');
+    }
+
+    _currentUser = record.user;
+    AuthMockData.isDemoUserSession =
+        record.user.id == AuthMockData.defaultUser.id;
     return _currentUser!;
   }
 
@@ -27,13 +39,24 @@ class AuthMockDataSource implements AuthRemoteDataSource {
     required String password,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 500));
-    _currentUser = UserModel(
+    final normalizedEmail = email.trim().toLowerCase();
+
+    if (_accounts.containsKey(normalizedEmail)) {
+      throw const ValidationFailure(
+        message: 'An account with this email already exists.',
+      );
+    }
+
+    final user = UserModel(
       id: 'usr_${DateTime.now().millisecondsSinceEpoch}',
-      fullName: fullName,
-      email: email,
+      fullName: fullName.trim(),
+      email: normalizedEmail,
       hasCompletedWorkProfile: false,
     );
-    return _currentUser!;
+    _accounts[normalizedEmail] = (user: user, password: password);
+    _currentUser = user;
+    AuthMockData.isDemoUserSession = false;
+    return user;
   }
 
   @override
@@ -45,6 +68,7 @@ class AuthMockDataSource implements AuthRemoteDataSource {
   Future<void> signOut() async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     _currentUser = null;
+    AuthMockData.isDemoUserSession = false;
   }
 
   @override

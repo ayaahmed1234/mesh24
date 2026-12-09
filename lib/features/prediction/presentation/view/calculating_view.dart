@@ -1,29 +1,26 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../../core/router/routes.dart';
-import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_text_style.dart';
-import '../../../../core/widgets/app_button.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../check_in/domain/entities/check_in_entity.dart';
+import '../sections/calculating_status_section.dart';
 
+/// Screen shown while the burn rate prediction is being calculated.
 class CalculatingView extends StatelessWidget {
-  const CalculatingView({super.key});
+  const CalculatingView({
+    super.key,
+    this.checkIn,
+  });
+
+  final CheckInEntity? checkIn;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Padding(
-        padding: const EdgeInsets.all(AppSpacing.pageMargin),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text('Calculating placeholder', style: AppTextStyle.headlineMd),
-            const SizedBox(height: AppSpacing.gutterLg),
-            AppButton(
-              label: 'View result',
-              onPressed: () => context.goNamed(AppRoutes.resultName),
-            ),
-          ],
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        backgroundColor: AppColors.surface,
+        body: SafeArea(
+          child: CalculatingStatusSection(checkIn: checkIn),
         ),
       ),
     );

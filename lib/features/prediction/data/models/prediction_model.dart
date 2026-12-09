@@ -32,6 +32,8 @@ class PredictionModel extends PredictionEntity {
     required super.createdAt,
     required super.shapFactors,
     super.deltaFromLastWeek,
+    super.mentalFatigue,
+    super.resourceAllocation,
   });
 
   factory PredictionModel.fromJson(Map<String, dynamic> json) {
@@ -46,6 +48,8 @@ class PredictionModel extends PredictionEntity {
           DateTime.tryParse(json['created_at'] as String? ?? '') ??
           DateTime.now(),
       deltaFromLastWeek: (json['delta_from_last_week'] as num?)?.toDouble(),
+      mentalFatigue: (json['mental_fatigue'] as num?)?.toInt(),
+      resourceAllocation: (json['resource_allocation'] as num?)?.toInt(),
       shapFactors: factorsJson
           .map((e) => ShapFactorModel.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -59,6 +63,8 @@ class PredictionModel extends PredictionEntity {
       'level': level.name,
       'created_at': createdAt.toIso8601String(),
       'delta_from_last_week': deltaFromLastWeek,
+      'mental_fatigue': mentalFatigue,
+      'resource_allocation': resourceAllocation,
       'shap_factors': shapFactors
           .map(
             (e) => ShapFactorModel(

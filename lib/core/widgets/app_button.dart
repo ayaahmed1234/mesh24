@@ -5,7 +5,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_style.dart';
 
-enum AppButtonVariant { primary, outlined }
+enum AppButtonVariant { primary, outlined, accent }
 
 /// Pill-shaped button following steady_design_system.md (54px height, flat).
 class AppButton extends StatelessWidget {
@@ -29,15 +29,23 @@ class AppButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isEnabled = onPressed != null && !isLoading;
-    final isPrimary = variant == AppButtonVariant.primary;
+    final isOutlined = variant == AppButtonVariant.outlined;
 
-    final backgroundColor = isPrimary
-        ? (isEnabled ? AppColors.primary : AppColors.navyMuted)
-        : AppColors.surfaceCard;
+    final backgroundColor = switch (variant) {
+      AppButtonVariant.primary =>
+        isEnabled ? AppColors.primary : AppColors.navyMuted,
+      AppButtonVariant.accent =>
+        isEnabled ? AppColors.accent : AppColors.navyMuted,
+      AppButtonVariant.outlined => AppColors.surfaceCard,
+    };
 
-    final foregroundColor = isPrimary
-        ? (isEnabled ? AppColors.onPrimary : AppColors.onSurfaceVariant)
-        : AppColors.primary;
+    final foregroundColor = switch (variant) {
+      AppButtonVariant.primary =>
+        isEnabled ? AppColors.onPrimary : AppColors.onSurfaceVariant,
+      AppButtonVariant.accent =>
+        isEnabled ? AppColors.onAccent : AppColors.onSurfaceVariant,
+      AppButtonVariant.outlined => AppColors.primary,
+    };
 
     return SizedBox(
       width: width ?? double.infinity,
@@ -45,9 +53,9 @@ class AppButton extends StatelessWidget {
       child: Material(
         color: backgroundColor,
         shape: StadiumBorder(
-          side: isPrimary
-              ? BorderSide.none
-              : const BorderSide(color: AppColors.navyOutline, width: 1),
+          side: isOutlined
+              ? const BorderSide(color: AppColors.navyOutline, width: 1)
+              : BorderSide.none,
         ),
         child: InkWell(
           onTap: isEnabled ? onPressed : null,

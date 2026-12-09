@@ -1,3 +1,5 @@
+import '../config/app_config.dart';
+
 /// Reusable form field validators kept outside UI widgets.
 class AppValidators {
   AppValidators._();
@@ -48,6 +50,26 @@ class AppValidators {
     }
     if (text != originalPassword) {
       return 'Passwords do not match.';
+    }
+    return null;
+  }
+
+  static String? jobLevel(int? value) {
+    if (value == null) {
+      return 'Select your job level.';
+    }
+    if (value < AppConfig.jobLevelMin || value > AppConfig.jobLevelMax) {
+      return 'Job level must be between ${AppConfig.jobLevelMin} and ${AppConfig.jobLevelMax}.';
+    }
+    return null;
+  }
+
+  static String? workHours(int? value) {
+    if (value == null) {
+      return 'Select your daily work hours.';
+    }
+    if (value < AppConfig.workHoursMin || value > AppConfig.workHoursMax) {
+      return 'Work hours must be between ${AppConfig.workHoursMin} and ${AppConfig.workHoursMax}.';
     }
     return null;
   }

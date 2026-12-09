@@ -1,24 +1,20 @@
+import '../../../auth/data/mock/auth_mock_data.dart';
 import '../mock/check_in_mock_data.dart';
 import '../models/check_in_model.dart';
 import 'check_in_remote_datasource.dart';
 
 class CheckInMockDataSource implements CheckInRemoteDataSource {
-  final List<CheckInModel> _items = List<CheckInModel>.from(
+  final List<CheckInModel> _demoItems = List<CheckInModel>.from(
     CheckInMockData.submissions,
   );
-  bool _submittedThisWeek = false;
+  final List<CheckInModel> _customItems = [];
 
   @override
   Future<CheckInModel?> getLatestCheckIn() async {
     await Future<void>.delayed(const Duration(milliseconds: 250));
-    if (_items.isEmpty) return null;
-    return _items.first;
-  }
-
-  @override
-  Future<bool> hasSubmittedThisWeek() async {
-    await Future<void>.delayed(const Duration(milliseconds: 200));
-    return _submittedThisWeek;
+    final items = AuthMockData.isDemoUserSession ? _demoItems : _customItems;
+    if (items.isEmpty) return null;
+    return items.first;
   }
 
   @override
@@ -33,8 +29,8 @@ class CheckInMockDataSource implements CheckInRemoteDataSource {
       resourceAllocation: resourceAllocation,
       submittedAt: DateTime.now(),
     );
-    _items.insert(0, created);
-    _submittedThisWeek = true;
+    final items = AuthMockData.isDemoUserSession ? _demoItems : _customItems;
+    items.insert(0, created);
     return created;
   }
 }

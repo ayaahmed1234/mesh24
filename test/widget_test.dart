@@ -20,17 +20,13 @@ void main() {
     expect(find.text('Steady'), findsOneWidget);
   });
 
-  test('GetCheckInAvailabilityUseCase returns open on Thursday and locked on Monday', () async {
+  test('GetCheckInAvailabilityUseCase opens for a new account with no previous check-in', () async {
     final useCase = sl<GetCheckInAvailabilityUseCase>();
 
-    // 2026-12-10 is Thursday
-    final thursdayResult = await useCase(now: DateTime(2026, 12, 10));
-    expect(thursdayResult.isSuccess, isTrue);
-    expect(thursdayResult.dataOrNull?.isWindowOpen, isTrue);
-
-    // 2026-12-07 is Monday
-    final mondayResult = await useCase(now: DateTime(2026, 12, 7));
-    expect(mondayResult.isSuccess, isTrue);
-    expect(mondayResult.dataOrNull?.isWindowOpen, isFalse);
+    final result = await useCase(now: DateTime(2026, 12, 7));
+    expect(result.isSuccess, isTrue);
+    expect(result.dataOrNull?.isOpen, isTrue);
+    expect(result.dataOrNull?.nextOpenDate, isNull);
+    expect(result.dataOrNull?.hasSubmittedRecently, isFalse);
   });
 }

@@ -20,16 +20,6 @@ class CheckInRepositoryImpl implements CheckInRepository {
   }
 
   @override
-  Future<ApiResult<bool>> hasSubmittedThisWeek() async {
-    try {
-      final result = await _remoteDataSource.hasSubmittedThisWeek();
-      return ApiResult.success(result);
-    } catch (e) {
-      return ApiResult.failure(ErrorHandler.handle(e));
-    }
-  }
-
-  @override
   Future<ApiResult<CheckInEntity>> submitCheckIn({
     required int mentalFatigue,
     required int resourceAllocation,

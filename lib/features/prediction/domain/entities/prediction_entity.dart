@@ -42,6 +42,8 @@ class PredictionEntity extends Equatable {
     required this.createdAt,
     required this.shapFactors,
     this.deltaFromLastWeek,
+    this.mentalFatigue,
+    this.resourceAllocation,
   });
 
   final String id;
@@ -50,6 +52,8 @@ class PredictionEntity extends Equatable {
   final DateTime createdAt;
   final List<ShapFactorEntity> shapFactors;
   final double? deltaFromLastWeek;
+  final int? mentalFatigue;
+  final int? resourceAllocation;
 
   @override
   List<Object?> get props => [
@@ -59,5 +63,7 @@ class PredictionEntity extends Equatable {
     createdAt,
     shapFactors,
     deltaFromLastWeek,
+    mentalFatigue,
+    resourceAllocation,
   ];
 }
