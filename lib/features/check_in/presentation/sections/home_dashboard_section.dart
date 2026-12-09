@@ -33,10 +33,31 @@ class HomeDashboardSection extends StatefulWidget {
 }
 
 class _HomeDashboardSectionState extends State<HomeDashboardSection> {
+  String? _lastLocation;
+
   @override
   void initState() {
     super.initState();
+    _lastLocation =
+        AppRouter.router.routerDelegate.currentConfiguration.uri.path;
+    AppRouter.router.routerDelegate.addListener(_onRouteChanged);
     _refreshDashboard();
+  }
+
+  @override
+  void dispose() {
+    AppRouter.router.routerDelegate.removeListener(_onRouteChanged);
+    super.dispose();
+  }
+
+  void _onRouteChanged() {
+    if (!mounted) return;
+    final location =
+        AppRouter.router.routerDelegate.currentConfiguration.uri.path;
+    if (location == AppRoutes.home && _lastLocation != AppRoutes.home) {
+      _refreshDashboard();
+    }
+    _lastLocation = location;
   }
 
   void _refreshDashboard() {
@@ -105,6 +126,8 @@ class _HomeDashboardSectionState extends State<HomeDashboardSection> {
                           greeting: greeting,
                           displayName: displayName,
                           initial: initial,
+                          onAvatarTap: () =>
+                              context.goNamed(AppRoutes.profileName),
                         ),
                         SizedBox(height: AppSpacing.gutterLg.h),
                         const AppShimmerCard(height: 170),
@@ -175,6 +198,8 @@ class _HomeDashboardSectionState extends State<HomeDashboardSection> {
                           greeting: greeting,
                           displayName: displayName,
                           initial: initial,
+                          onAvatarTap: () =>
+                              context.goNamed(AppRoutes.profileName),
                         ),
                         SizedBox(height: AppSpacing.gutterLg.h),
                         if (prediction != null) ...[
@@ -214,7 +239,7 @@ class _HomeDashboardSectionState extends State<HomeDashboardSection> {
                                 context.goNamed(AppRoutes.weeklyCheckInName),
                           ),
                         ],
-                        if (prediction != null || !availability.isOpen) ...[
+                        if (prediction != null) ...[
                           SizedBox(height: AppSpacing.gutterLg.h),
                           HomeCheckInCard(
                             availability: availability,

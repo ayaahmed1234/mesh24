@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/error/error_copy.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -65,13 +66,21 @@ class _ResultContentSectionState extends State<ResultContentSection> {
 
         if (state is PredictionError) {
           return AppEmptyStateWidget(
-            icon: Icons.cloud_off_rounded,
-            title: PredictionCopy.errorTitle,
-            description: state.message,
-            primaryButtonLabel: PredictionCopy.tryAgainLabel,
+            icon: ErrorCopy.iconForType(state.errorType),
+            iconBackgroundColor: AppColors.increaseSoft,
+            iconColor: AppColors.increase,
+            title: ErrorCopy.titleFor(
+              type: state.errorType,
+              source: AppErrorSource.prediction,
+            ),
+            description: ErrorCopy.messageFor(
+              type: state.errorType,
+              source: AppErrorSource.prediction,
+            ),
+            primaryButtonLabel: ErrorCopy.tryAgainLabel,
             onPrimaryPressed: () =>
                 context.read<PredictionCubit>().loadLatestPrediction(),
-            secondaryButtonLabel: PredictionCopy.backToHomeLabel,
+            secondaryButtonLabel: ErrorCopy.backToHomeLabel,
             onSecondaryPressed: () => context.goNamed(AppRoutes.homeName),
           );
         }

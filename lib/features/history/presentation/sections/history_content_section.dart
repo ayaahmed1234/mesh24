@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/error/error_copy.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -82,7 +83,7 @@ class _HistoryContentSectionState extends State<HistoryContentSection> {
 
           if (state is HistoryError) {
             return _HistoryErrorBody(
-              message: state.message,
+              errorType: state.errorType,
               onRetry: () => context.read<HistoryCubit>().loadHistory(),
             );
           }
@@ -179,11 +180,11 @@ class _HistoryEmptyBody extends StatelessWidget {
 
 class _HistoryErrorBody extends StatelessWidget {
   const _HistoryErrorBody({
-    required this.message,
+    required this.errorType,
     required this.onRetry,
   });
 
-  final String message;
+  final AppErrorType errorType;
   final VoidCallback onRetry;
 
   @override
@@ -196,10 +197,18 @@ class _HistoryErrorBody extends StatelessWidget {
           const HistoryHeader(),
           Expanded(
             child: AppEmptyStateWidget(
-              icon: Icons.cloud_off_rounded,
-              title: 'Unable to load your history',
-              description: message,
-              primaryButtonLabel: 'Try again',
+              icon: ErrorCopy.iconForType(errorType),
+              iconBackgroundColor: AppColors.increaseSoft,
+              iconColor: AppColors.increase,
+              title: ErrorCopy.titleFor(
+                type: errorType,
+                source: AppErrorSource.history,
+              ),
+              description: ErrorCopy.messageFor(
+                type: errorType,
+                source: AppErrorSource.history,
+              ),
+              primaryButtonLabel: ErrorCopy.tryAgainLabel,
               onPrimaryPressed: onRetry,
             ),
           ),

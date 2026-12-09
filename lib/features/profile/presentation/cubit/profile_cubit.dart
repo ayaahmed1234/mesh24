@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/error_copy.dart';
 import '../../domain/entities/work_profile_entity.dart';
 import '../../domain/usecases/profile_usecases.dart';
 import 'profile_state.dart';
@@ -24,7 +25,12 @@ class ProfileCubit extends Cubit<ProfileState> {
           emit(ProfileSuccess(profile));
         }
       },
-      onFailure: (failure) => emit(ProfileError(failure.message)),
+      onFailure: (failure) => emit(
+        ProfileError(
+          failure.message,
+          errorType: AppErrorType.fromFailure(failure),
+        ),
+      ),
     );
   }
 
@@ -33,7 +39,14 @@ class ProfileCubit extends Cubit<ProfileState> {
     final result = await _saveWorkProfileUseCase(profile);
     result.fold(
       onSuccess: (saved) => emit(ProfileSuccess(saved)),
-      onFailure: (failure) => emit(ProfileError(failure.message)),
+      onFailure: (failure) => emit(
+        ProfileError(
+          failure.message,
+          errorType: AppErrorType.fromFailure(failure),
+        ),
+      ),
     );
   }
+
+  void reset() => emit(const ProfileInitial());
 }

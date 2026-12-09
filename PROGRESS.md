@@ -46,8 +46,38 @@
   - Created: `lib/features/history/presentation/widgets/history_header.dart`, `lib/features/history/presentation/widgets/history_trend_chart.dart`, `lib/features/history/presentation/widgets/history_list_item.dart`, `lib/features/history/presentation/widgets/history_shimmer.dart`, `lib/features/history/presentation/sections/history_content_section.dart`
   - Changed: `lib/core/utils/date_formatter.dart`, `lib/core/router/routes.dart`, `lib/features/prediction/data/mock/prediction_mock_data.dart`, `lib/features/prediction/data/datasources/prediction_mock_datasource.dart`, `lib/features/prediction/presentation/view/result_view.dart`, `lib/features/history/domain/entities/history_item_entity.dart`, `lib/features/history/data/models/history_item_model.dart`, `lib/features/history/data/datasources/history_mock_datasource.dart`, `lib/features/history/presentation/view/history_view.dart`, `lib/features/history/presentation/view/history_empty_view.dart`
 
+# Progress — Step 8: Profile Screen
+
+- [x] **Profile Screen**: Built `ProfileHeader`, `WorkProfileSummaryCard`, `WorkProfileEditor`, `ProfilePrivacyCard`, `ProfileShimmer`, `ProfileContentSection`, and updated `ProfileView` following `screens/profile.png` and `steady_design_system.md` (omitting `Download my data` / `Delete my data` per Step 8 scope).
+  - Centralized all Profile screen copy (including the future-estimates note, privacy note, confirmation toast, and sign-out dialog copy) in `ProfileCopy`.
+  - Reused existing work profile widgets (`PillToggleSelector`, `AppNumberChips`, `WorkHoursStepper`, `WfhSetupCard`) for editing, validated with `AppValidators` and `AppConfig` bounds, and kept Save disabled until changes are made and valid.
+  - Added sign-out confirmation dialog clearing the in-memory session via `AuthCubit.signOut()`, resetting `ProfileCubit`, and navigating to Sign in.
+  - Created: `lib/features/profile/domain/constants/profile_copy.dart`, `lib/features/profile/presentation/widgets/profile_header.dart`, `lib/features/profile/presentation/widgets/work_profile_summary_card.dart`, `lib/features/profile/presentation/widgets/work_profile_editor.dart`, `lib/features/profile/presentation/widgets/profile_privacy_card.dart`, `lib/features/profile/presentation/widgets/profile_shimmer.dart`, `lib/features/profile/presentation/sections/profile_content_section.dart`
+  - Changed: `lib/features/profile/presentation/cubit/profile_cubit.dart`, `lib/features/profile/presentation/view/profile_view.dart`
+- [x] **Home Avatar -> Profile Tab**: Made the avatar in `HomeHeader` tappable via `onAvatarTap` in `HomeDashboardSection` to switch to the `AppRoutes.profileName` bottom-nav tab (`lib/features/check_in/presentation/widgets/home_header.dart`, `lib/features/check_in/presentation/sections/home_dashboard_section.dart`).
+
+# Progress — Step 9: Error Screen & Error Handling
+
+- [x] **Error Screen (`ErrorView`)**: Completed `ErrorView` (`View -> Section -> Widget`) with `ErrorContentSection` and `ErrorStateWidget` matching `screens/error state.png` and `steady_design_system.md`.
+  - Centralized all user-facing error copy in `ErrorCopy` (`lib/core/error/error_copy.dart`) with `AppErrorType` (`connection`, `generic`, defaulting to `generic`) and `AppErrorSource` (`prediction`, `history`, `profile`), ensuring raw exception messages and stack traces are never displayed.
+  - Wired `"Try again"` to return to Weekly check-in for failed predictions and reload the originating screen for History/Profile, `"Back to home"` to navigate to Home, and `PopScope` + AppBar back button so back navigation never leaves the user on a broken screen.
+  - Hardened failure paths in Calculating, Result, History, Profile load, and Profile save so every failure shows `ErrorView` or a safe inline error state with retry (no white screens).
+  - Added temporary `AppConfig.debugForcePredictionError` (`bool`, default `false`, `REMOVE BEFORE DELIVERY`) so `PredictionMockDataSource.calculatePrediction` throws `NetworkFailure` when enabled.
+  - Created: `lib/core/error/error_copy.dart`, `lib/features/prediction/presentation/widgets/error_state_widget.dart`, `lib/features/prediction/presentation/sections/error_content_section.dart`
+  - Changed: `lib/core/config/app_config.dart`, `lib/core/router/routes.dart`, `lib/features/prediction/data/datasources/prediction_mock_datasource.dart`, `lib/features/prediction/presentation/cubit/prediction_state.dart`, `lib/features/prediction/presentation/cubit/prediction_cubit.dart`, `lib/features/prediction/presentation/sections/calculating_status_section.dart`, `lib/features/prediction/presentation/sections/result_content_section.dart`, `lib/features/prediction/presentation/view/error_view.dart`, `lib/features/history/presentation/cubit/history_state.dart`, `lib/features/history/presentation/cubit/history_cubit.dart`, `lib/features/history/presentation/sections/history_content_section.dart`, `lib/features/profile/domain/constants/profile_copy.dart`, `lib/features/profile/presentation/cubit/profile_state.dart`, `lib/features/profile/presentation/cubit/profile_cubit.dart`, `lib/features/profile/presentation/sections/profile_content_section.dart`, `lib/features/profile/presentation/sections/work_profile_form_section.dart`
+
+- [x] **Bug Fix — Failed Prediction Must Not Lock Check-in**:
+  - Updated `CheckInMockData` & `CheckInMockDataSource` so `submitCheckIn` no longer persists `lastSubmittedAt` before prediction succeeds; `PredictionMockDataSource.calculatePrediction` now records both the prediction and `lastSubmittedAt` together only on success, and `CalculatingStatusSection` refreshes `CheckInCubit.loadAvailability()` when `PredictionSuccess` is emitted.
+  - Updated `GetCheckInAvailabilityUseCase` (wired via `injection_container.dart`) with a defensive rule: if the user has no saved prediction, `isOpen` is always `true` even if `lastSubmittedAt` exists.
+  - Updated `HomeDashboardSection` so `HomeCheckInCard` is only shown when a saved prediction exists; when `prediction == null`, Home shows `FirstCheckInPromptCard`.
+  - **Real datasource / backend contract**: Submitting a check-in and creating the prediction must be one atomic operation on the backend (or the backend must roll back the check-in `lastSubmittedAt` if prediction creation fails) so a failed prediction never locks the user out of their weekly check-in.
+  - Changed: `lib/features/check_in/data/mock/check_in_mock_data.dart`, `lib/features/check_in/data/datasources/check_in_mock_datasource.dart`, `lib/features/prediction/data/datasources/prediction_mock_datasource.dart`, `lib/features/check_in/domain/usecases/get_check_in_availability_usecase.dart`, `lib/core/di/injection_container.dart`, `lib/features/prediction/presentation/sections/calculating_status_section.dart`, `lib/features/check_in/presentation/sections/home_dashboard_section.dart`
+
+- [x] **Bug Fix — Home Dashboard State After Failed Prediction**: Scoped a dedicated `PredictionCubit` to `HomeView` and added route-return refresh in `HomeDashboardSection` so calculation failures never put Home into an error state (`lib/features/check_in/presentation/view/home_view.dart`, `lib/features/check_in/presentation/sections/home_dashboard_section.dart`).
+
 ## Open items
 - Remove `AppConfig.debugForceCheckInState` (`REMOVE BEFORE DELIVERY`) in `lib/core/config/app_config.dart` before production release.
+- Remove `AppConfig.debugForcePredictionError` (`REMOVE BEFORE DELIVERY`) in `lib/core/config/app_config.dart` before production release.
 
 ## Next
 - Weekly reminder notification when the check-in opens (needs local notifications or backend).

@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/error/error_copy.dart';
 import '../../domain/entities/work_profile_entity.dart';
 
 sealed class ProfileState extends Equatable {
@@ -31,10 +32,14 @@ final class ProfileEmpty extends ProfileState {
 }
 
 final class ProfileError extends ProfileState {
-  const ProfileError(this.message);
+  const ProfileError(
+    this.message, {
+    this.errorType = AppErrorType.generic,
+  });
 
   final String message;
+  final AppErrorType errorType;
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, errorType];
 }

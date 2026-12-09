@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/error/error_copy.dart';
 import '../../domain/entities/prediction_entity.dart';
 
 sealed class PredictionState extends Equatable {
@@ -31,10 +32,14 @@ final class PredictionEmpty extends PredictionState {
 }
 
 final class PredictionError extends PredictionState {
-  const PredictionError(this.message);
+  const PredictionError(
+    this.message, {
+    this.errorType = AppErrorType.generic,
+  });
 
   final String message;
+  final AppErrorType errorType;
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, errorType];
 }

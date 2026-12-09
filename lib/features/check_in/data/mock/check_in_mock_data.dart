@@ -1,3 +1,4 @@
+import '../../../auth/data/mock/auth_mock_data.dart';
 import '../models/check_in_model.dart';
 
 class CheckInMockData {
@@ -23,4 +24,22 @@ class CheckInMockData {
       submittedAt: DateTime.now().subtract(const Duration(days: 17)),
     ),
   ];
+
+  /// In-memory check-in submissions for the seeded demo user.
+  static final List<CheckInModel> demoSubmissions = List<CheckInModel>.from(
+    submissions,
+  );
+
+  /// In-memory check-in submissions for a newly created account (starts empty).
+  static final List<CheckInModel> customSubmissions = [];
+
+  static List<CheckInModel> get activeSubmissions =>
+      AuthMockData.isDemoUserSession ? demoSubmissions : customSubmissions;
+
+  static CheckInModel? get activeLatest =>
+      activeSubmissions.isEmpty ? null : activeSubmissions.first;
+
+  static void recordSubmission(CheckInModel submission) {
+    activeSubmissions.insert(0, submission);
+  }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/error/error_copy.dart';
 import '../../features/auth/presentation/view/create_account_view.dart';
 import '../../features/auth/presentation/view/forgot_password_view.dart';
 import '../../features/auth/presentation/view/onboarding_view.dart';
@@ -180,7 +181,19 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.error,
         name: AppRoutes.errorName,
-        builder: (context, state) => const ErrorView(),
+        builder: (context, state) {
+          final extra = state.extra;
+          if (extra is ErrorRouteArgs) {
+            return ErrorView(
+              errorType: extra.errorType,
+              source: extra.source,
+            );
+          }
+          if (extra is AppErrorType) {
+            return ErrorView(errorType: extra);
+          }
+          return const ErrorView();
+        },
       ),
     ],
   );

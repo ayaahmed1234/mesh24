@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/config/app_config.dart';
+import '../../../../core/error/error_copy.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -13,6 +14,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_number_chips.dart';
 import '../../../../core/widgets/app_shimmer.dart';
 import '../../../../core/widgets/app_toast.dart';
+import '../../domain/constants/profile_copy.dart';
 import '../../domain/entities/work_profile_entity.dart';
 import '../cubit/profile_cubit.dart';
 import '../cubit/profile_state.dart';
@@ -92,8 +94,17 @@ class _WorkProfileFormSectionState extends State<WorkProfileFormSection> {
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
 
     if (state is ProfileError) {
+      final wasSaving = _isSaving;
       _isSaving = false;
-      AppToast.showError(context, state.message);
+      AppToast.showError(
+        context,
+        wasSaving
+            ? ProfileCopy.saveErrorMessage
+            : ErrorCopy.messageFor(
+                type: state.errorType,
+                source: AppErrorSource.profile,
+              ),
+      );
       return;
     }
 

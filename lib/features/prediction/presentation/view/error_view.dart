@@ -1,29 +1,69 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/error/error_copy.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/app_empty_state_widget.dart';
+import '../../../../core/theme/app_text_style.dart';
+import '../sections/error_content_section.dart';
 
-/// Placeholder error screen shown when prediction calculation fails.
+/// Full-screen error view shown when a flow (such as prediction calculation)
+/// fails, offering safe retry and home navigation.
 class ErrorView extends StatelessWidget {
-  const ErrorView({super.key});
+  const ErrorView({
+    super.key,
+    this.errorType = AppErrorType.generic,
+    this.source = AppErrorSource.prediction,
+  });
+
+  final AppErrorType errorType;
+  final AppErrorSource source;
+
+  void _handleBack(BuildContext context) {
+    switch (source) {
+      case AppErrorSource.prediction:
+        context.goNamed(AppRoutes.weeklyCheckInName);
+      case AppErrorSource.history:
+        context.goNamed(AppRoutes.historyName);
+      case AppErrorSource.profile:
+        context.goNamed(AppRoutes.profileName);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Your estimate')),
-      body: AppEmptyStateWidget(
-        icon: Icons.error_outline_rounded,
-        iconBackgroundColor: AppColors.increaseSoft,
-        iconColor: AppColors.increase,
-        title: "We couldn't get your estimate",
-        description:
-            "Something went wrong on our side. Your check-in is saved, so you won't lose it.",
-        primaryButtonLabel: 'Try again',
-        onPrimaryPressed: () => context.goNamed(AppRoutes.weeklyCheckInName),
-        secondaryButtonLabel: 'Back to home',
-        onSecondaryPressed: () => context.goNamed(AppRoutes.homeName),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _handleBack(context);
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.surface,
+        appBar: AppBar(
+          backgroundColor: AppColors.surface,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          centerTitle: true,
+          leading: IconButton(
+            icon: const Icon(
+              Icons.chevron_left_rounded,
+              color: AppColors.primary,
+            ),
+            onPressed: () => _handleBack(context),
+          ),
+          title: Text(
+            ErrorCopy.appBarTitleForSource(source),
+            style: AppTextStyle.labelLg,
+          ),
+        ),
+        body: SafeArea(
+          child: ErrorContentSection(
+            errorType: errorType,
+            source: source,
+          ),
+        ),
       ),
     );
   }

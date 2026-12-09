@@ -119,7 +119,10 @@ Future<void> initDependencies({
 
   // UseCases - Check-in
   sl.registerLazySingleton(
-    () => GetCheckInAvailabilityUseCase(sl<CheckInRepository>()),
+    () => GetCheckInAvailabilityUseCase(
+      sl<CheckInRepository>(),
+      sl<PredictionRepository>(),
+    ),
   );
   sl.registerLazySingleton(() => SubmitCheckInUseCase(sl<CheckInRepository>()));
 

@@ -31,6 +31,10 @@ class AppConfig {
   /// REMOVE BEFORE DELIVERY
   static const DebugCheckInState? debugForceCheckInState = null;
 
+  /// Temporary debug flag to force a connection error during prediction.
+  /// REMOVE BEFORE DELIVERY
+  static const bool debugForcePredictionError = false;
+
   /// Job level range (unconfirmed, kept here for easy adjustment).
   static const int jobLevelMin = 0;
   static const int jobLevelMax = 5;

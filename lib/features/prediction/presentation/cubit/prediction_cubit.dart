@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/error_copy.dart';
 import '../../../profile/domain/entities/work_profile_entity.dart';
 import '../../domain/usecases/prediction_usecases.dart';
 import 'prediction_state.dart';
@@ -24,7 +25,12 @@ class PredictionCubit extends Cubit<PredictionState> {
           emit(PredictionSuccess(prediction));
         }
       },
-      onFailure: (failure) => emit(PredictionError(failure.message)),
+      onFailure: (failure) => emit(
+        PredictionError(
+          failure.message,
+          errorType: AppErrorType.fromFailure(failure),
+        ),
+      ),
     );
   }
 
@@ -41,7 +47,12 @@ class PredictionCubit extends Cubit<PredictionState> {
     );
     result.fold(
       onSuccess: (prediction) => emit(PredictionSuccess(prediction)),
-      onFailure: (failure) => emit(PredictionError(failure.message)),
+      onFailure: (failure) => emit(
+        PredictionError(
+          failure.message,
+          errorType: AppErrorType.fromFailure(failure),
+        ),
+      ),
     );
   }
 }

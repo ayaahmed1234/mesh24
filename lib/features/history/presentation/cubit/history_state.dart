@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/error/error_copy.dart';
 import '../../domain/entities/history_item_entity.dart';
 
 sealed class HistoryState extends Equatable {
@@ -31,10 +32,14 @@ final class HistoryEmpty extends HistoryState {
 }
 
 final class HistoryError extends HistoryState {
-  const HistoryError(this.message);
+  const HistoryError(
+    this.message, {
+    this.errorType = AppErrorType.generic,
+  });
 
   final String message;
+  final AppErrorType errorType;
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, errorType];
 }

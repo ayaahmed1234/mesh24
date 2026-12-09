@@ -12,11 +12,13 @@ class HomeHeader extends StatelessWidget {
     required this.greeting,
     required this.displayName,
     required this.initial,
+    this.onAvatarTap,
   });
 
   final String greeting;
   final String displayName;
   final String initial;
+  final VoidCallback? onAvatarTap;
 
   @override
   Widget build(BuildContext context) {
@@ -39,17 +41,22 @@ class HomeHeader extends StatelessWidget {
           ),
         ),
         SizedBox(width: AppSpacing.gutterMd.w),
-        Container(
-          width: 44.w,
-          height: 44.w,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            color: AppColors.accentSoft,
-            shape: BoxShape.circle,
-          ),
-          child: Text(
-            initial,
-            style: AppTextStyle.titleMd.copyWith(color: AppColors.primary),
+        Material(
+          color: AppColors.accentSoft,
+          shape: const CircleBorder(),
+          child: InkWell(
+            onTap: onAvatarTap,
+            customBorder: const CircleBorder(),
+            child: SizedBox(
+              width: 48.w,
+              height: 48.w,
+              child: Center(
+                child: Text(
+                  initial,
+                  style: AppTextStyle.titleMd.copyWith(color: AppColors.primary),
+                ),
+              ),
+            ),
           ),
         ),
       ],

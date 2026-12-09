@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/config/app_config.dart';
+import '../../../../core/error/error_copy.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_style.dart';
@@ -96,9 +97,10 @@ class _CalculatingStatusSectionState extends State<CalculatingStatusSection>
     if (_sawLoading && predictionState is PredictionSuccess) {
       _latestPrediction = predictionState.prediction;
       _predictionSucceeded = true;
+      context.read<CheckInCubit>().loadAvailability();
       _tryNavigateToResult();
     } else if (_sawLoading && predictionState is PredictionError) {
-      _navigateToError();
+      _navigateToError(predictionState.errorType);
     }
   }
 
@@ -141,9 +143,10 @@ class _CalculatingStatusSectionState extends State<CalculatingStatusSection>
     if (state is PredictionSuccess) {
       _latestPrediction = state.prediction;
       _predictionSucceeded = true;
+      context.read<CheckInCubit>().loadAvailability();
       _tryNavigateToResult();
     } else if (state is PredictionError) {
-      _navigateToError();
+      _navigateToError(state.errorType);
     }
   }
 
@@ -157,10 +160,16 @@ class _CalculatingStatusSectionState extends State<CalculatingStatusSection>
     }
   }
 
-  void _navigateToError() {
+  void _navigateToError(AppErrorType errorType) {
     if (_hasNavigated || !mounted) return;
     _hasNavigated = true;
-    context.pushReplacementNamed(AppRoutes.errorName);
+    context.pushReplacementNamed(
+      AppRoutes.errorName,
+      extra: ErrorRouteArgs(
+        errorType: errorType,
+        source: AppErrorSource.prediction,
+      ),
+    );
   }
 
   CalculatingStepStatus _statusForStep(int index) {
