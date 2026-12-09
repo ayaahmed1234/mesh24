@@ -1,21 +1,18 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_text_style.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../sections/history_content_section.dart';
 
+/// History screen displaying the user's weekly burn rate trend and past
+/// estimates, or an empty state for new accounts.
 class HistoryView extends StatelessWidget {
   const HistoryView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Your history')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.pageMargin),
-          child: Text('History placeholder', style: AppTextStyle.headlineMd),
-        ),
-      ),
+    return const Scaffold(
+      backgroundColor: AppColors.surface,
+      body: SafeArea(child: HistoryContentSection()),
     );
   }
 }

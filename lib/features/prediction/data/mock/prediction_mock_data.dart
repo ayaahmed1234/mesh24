@@ -1,3 +1,4 @@
+import '../../../auth/data/mock/auth_mock_data.dart';
 import '../../domain/constants/prediction_copy.dart';
 import '../../domain/entities/prediction_entity.dart';
 import '../models/prediction_model.dart';
@@ -41,4 +42,20 @@ class PredictionMockData {
       ),
     ],
   );
+
+  /// In-memory prediction history for the seeded demo user (starts with 1 item).
+  static final List<PredictionModel> demoHistory = [latestPrediction];
+
+  /// In-memory prediction history for a newly created account (starts empty).
+  static final List<PredictionModel> customHistory = [];
+
+  static List<PredictionModel> get activeHistory =>
+      AuthMockData.isDemoUserSession ? demoHistory : customHistory;
+
+  static PredictionModel? get activeLatest =>
+      activeHistory.isEmpty ? null : activeHistory.first;
+
+  static void recordPrediction(PredictionModel prediction) {
+    activeHistory.insert(0, prediction);
+  }
 }

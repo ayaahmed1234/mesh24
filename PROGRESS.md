@@ -36,6 +36,16 @@
   - Created: `lib/features/prediction/domain/constants/prediction_copy.dart`, `lib/features/prediction/presentation/widgets/result_score_header.dart`, `lib/features/prediction/presentation/widgets/shap_factor_row.dart`, `lib/features/prediction/presentation/widgets/check_in_inputs_summary.dart`, `lib/features/prediction/presentation/widgets/prediction_disclaimer_card.dart`, `lib/features/prediction/presentation/sections/result_content_section.dart`
   - Changed: `lib/core/router/routes.dart`, `lib/core/utils/date_formatter.dart`, `lib/features/prediction/domain/entities/prediction_entity.dart`, `lib/features/prediction/data/models/prediction_model.dart`, `lib/features/prediction/data/mock/prediction_mock_data.dart`, `lib/features/prediction/data/datasources/prediction_mock_datasource.dart`, `lib/features/prediction/presentation/sections/calculating_status_section.dart`, `lib/features/prediction/presentation/view/result_view.dart`
 
+# Progress — Step 7: History Screen (with Empty State)
+
+- [x] **History Screen & Empty State**: Built `HistoryHeader`, `HistoryTrendChart`, `HistoryListItem`, `HistoryShimmer`, `HistoryContentSection`, and updated `HistoryView` and `HistoryEmptyView` following `screens/history.png`, `screens/empty state.png`, and `steady_design_system.md`.
+  - Added `DateFormatter.historyDate` (sentence-case `'Today'`, `'Yesterday'`, or `monthDay`, with no hardcoded weekday names).
+  - Synced in-memory predictions between `PredictionMockData`, `PredictionMockDataSource`, and `HistoryMockDataSource` so the seeded demo user starts with its 1 previous prediction (`0.68`), new accounts start empty, and newly calculated predictions appear at the top of History immediately.
+  - Extended `HistoryItemEntity` / `HistoryItemModel` with an optional `PredictionEntity? prediction` and `HistoryItemModel.fromPrediction` so tapping any history row opens `ResultView` for that exact prediction, with back navigation returning to History (`returnToPrevious` via `from=history` query parameter).
+  - Handled shimmer loading, empty state (`Start check-in` button navigating to Weekly check-in without mentioning weekdays or next check-in dates), error retry state, and missing-field fallbacks safely.
+  - Created: `lib/features/history/presentation/widgets/history_header.dart`, `lib/features/history/presentation/widgets/history_trend_chart.dart`, `lib/features/history/presentation/widgets/history_list_item.dart`, `lib/features/history/presentation/widgets/history_shimmer.dart`, `lib/features/history/presentation/sections/history_content_section.dart`
+  - Changed: `lib/core/utils/date_formatter.dart`, `lib/core/router/routes.dart`, `lib/features/prediction/data/mock/prediction_mock_data.dart`, `lib/features/prediction/data/datasources/prediction_mock_datasource.dart`, `lib/features/prediction/presentation/view/result_view.dart`, `lib/features/history/domain/entities/history_item_entity.dart`, `lib/features/history/data/models/history_item_model.dart`, `lib/features/history/data/datasources/history_mock_datasource.dart`, `lib/features/history/presentation/view/history_view.dart`, `lib/features/history/presentation/view/history_empty_view.dart`
+
 ## Open items
 - Remove `AppConfig.debugForceCheckInState` (`REMOVE BEFORE DELIVERY`) in `lib/core/config/app_config.dart` before production release.
 

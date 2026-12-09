@@ -14,17 +14,27 @@ class ResultView extends StatelessWidget {
   const ResultView({
     super.key,
     this.prediction,
+    this.returnToPrevious = false,
   });
 
   final PredictionEntity? prediction;
+  final bool returnToPrevious;
+
+  void _handleBack(BuildContext context) {
+    if (returnToPrevious && context.canPop()) {
+      context.pop();
+      return;
+    }
+    context.goNamed(AppRoutes.homeName);
+  }
 
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: false,
+      canPop: returnToPrevious,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
-          context.goNamed(AppRoutes.homeName);
+          _handleBack(context);
         }
       },
       child: Scaffold(
@@ -39,7 +49,7 @@ class ResultView extends StatelessWidget {
               Icons.chevron_left_rounded,
               color: AppColors.primary,
             ),
-            onPressed: () => context.goNamed(AppRoutes.homeName),
+            onPressed: () => _handleBack(context),
           ),
           title: Text(
             PredictionCopy.screenTitle,

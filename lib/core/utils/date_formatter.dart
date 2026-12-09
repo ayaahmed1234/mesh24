@@ -56,6 +56,22 @@ class DateFormatter {
     return monthDay(date);
   }
 
+  /// Returns a sentence-case date label for history items without weekday names.
+  static String historyDate(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final target = DateTime(
+      date.toLocal().year,
+      date.toLocal().month,
+      date.toLocal().day,
+    );
+    final days = today.difference(target).inDays;
+
+    if (days <= 0) return 'Today';
+    if (days == 1) return 'Yesterday';
+    return monthDay(date);
+  }
+
   /// Returns time-of-day greeting without hardcoding user names.
   static String greetingForHour(int hour) {
     if (hour < 12) return 'Good morning,';

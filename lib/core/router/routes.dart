@@ -165,7 +165,11 @@ class AppRouter {
           final prediction = state.extra is PredictionEntity
               ? state.extra as PredictionEntity
               : null;
-          return ResultView(prediction: prediction);
+          final fromHistory = state.uri.queryParameters['from'] == 'history';
+          return ResultView(
+            prediction: prediction,
+            returnToPrevious: fromHistory,
+          );
         },
       ),
       GoRoute(

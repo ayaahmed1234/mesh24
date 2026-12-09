@@ -9,6 +9,7 @@ class HistoryItemEntity extends Equatable {
     required this.level,
     required this.topFactor,
     required this.recordedAt,
+    this.prediction,
   });
 
   final String id;
@@ -16,7 +17,15 @@ class HistoryItemEntity extends Equatable {
   final BurnRateLevel level;
   final String topFactor;
   final DateTime recordedAt;
+  final PredictionEntity? prediction;
 
   @override
-  List<Object?> get props => [id, burnRate, level, topFactor, recordedAt];
+  List<Object?> get props => [
+    id,
+    burnRate,
+    level,
+    topFactor,
+    recordedAt,
+    prediction,
+  ];
 }

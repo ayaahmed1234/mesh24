@@ -1,5 +1,4 @@
 import '../../../../core/config/app_config.dart';
-import '../../../auth/data/mock/auth_mock_data.dart';
 import '../../../profile/domain/entities/work_profile_entity.dart';
 import '../../domain/constants/prediction_copy.dart';
 import '../../domain/entities/prediction_entity.dart';
@@ -8,13 +7,10 @@ import '../models/prediction_model.dart';
 import 'prediction_remote_datasource.dart';
 
 class PredictionMockDataSource implements PredictionRemoteDataSource {
-  PredictionModel? _demoLatest = PredictionMockData.latestPrediction;
-  PredictionModel? _customLatest;
-
   @override
   Future<PredictionModel?> getLatestPrediction() async {
     await Future<void>.delayed(const Duration(milliseconds: 350));
-    return AuthMockData.isDemoUserSession ? _demoLatest : _customLatest;
+    return PredictionMockData.activeLatest;
   }
 
   @override
@@ -40,9 +36,7 @@ class PredictionMockDataSource implements PredictionRemoteDataSource {
             .clamp(0.05, 0.95);
     final roundedScore = _round2(rawScore);
 
-    final currentLatest = AuthMockData.isDemoUserSession
-        ? _demoLatest
-        : _customLatest;
+    final currentLatest = PredictionMockData.activeLatest;
     final delta = currentLatest != null
         ? _round2(roundedScore - currentLatest.burnRate)
         : null;
@@ -94,11 +88,7 @@ class PredictionMockDataSource implements PredictionRemoteDataSource {
       shapFactors: shapFactors,
     );
 
-    if (AuthMockData.isDemoUserSession) {
-      _demoLatest = created;
-    } else {
-      _customLatest = created;
-    }
+    PredictionMockData.recordPrediction(created);
 
     return created;
   }
