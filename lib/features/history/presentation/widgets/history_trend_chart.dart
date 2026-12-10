@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -6,177 +7,199 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_style.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../prediction/domain/entities/prediction_entity.dart';
 import '../../domain/entities/history_item_entity.dart';
 
-/// Flat trend chart card plotting weekly burn rate estimates chronologically.
+/// Line chart card plotting completed burn rate check-ins chronologically.
 class HistoryTrendChart extends StatelessWidget {
   const HistoryTrendChart({
     super.key,
     required this.items,
+    this.onPointTap,
   });
 
-  /// Items ordered newest-first; the chart plots up to the 6 most recent
-  /// entries chronologically from left (oldest) to right (newest).
+  /// Completed check-ins; sorted ascending by `submittedAtUtc` (oldest to newest).
   final List<HistoryItemEntity> items;
+  final ValueChanged<HistoryItemEntity>? onPointTap;
 
   @override
   Widget build(BuildContext context) {
-    if (items.isEmpty) return const SizedBox.shrink();
+    final completed = items.where((item) => item.hasCompletedScore).toList()
+      ..sort((a, b) => a.recordedAt.compareTo(b.recordedAt));
 
-    final chronological = items.take(6).toList().reversed.toList();
-    final scores = chronological
-        .map((item) => item.burnRate.clamp(0.0, 1.0))
-        .toList();
+    if (completed.isEmpty) return const SizedBox.shrink();
+
+    final spots = <FlSpot>[
+      for (int i = 0; i < completed.length; i++)
+        FlSpot(
+          i.toDouble(),
+          (completed[i].burnRate! * 100).clamp(0.0, 100.0),
+        ),
+    ];
+
+    final isSinglePoint = spots.length == 1;
+    final minX = isSinglePoint ? -0.5 : 0.0;
+    final maxX = isSinglePoint ? 0.5 : (spots.length - 1).toDouble();
+    final labelStep = completed.length <= 4 ? 1 : (completed.length / 4).ceil();
 
     return AppCard(
-      padding: EdgeInsets.symmetric(
-        horizontal: AppSpacing.gutterMd.w,
-        vertical: AppSpacing.gutterMd.h,
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.gutterSm.w,
+        AppSpacing.gutterMd.h,
+        AppSpacing.gutterMd.w,
+        AppSpacing.gutterSm.h,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 132.h,
-            width: double.infinity,
-            child: CustomPaint(
-              painter: _TrendChartPainter(scores: scores),
-            ),
-          ),
-          SizedBox(height: AppSpacing.gutterSm.h),
-          _TrendChartLabels(items: chronological),
-        ],
-      ),
-    );
-  }
-}
-
-class _TrendChartLabels extends StatelessWidget {
-  const _TrendChartLabels({required this.items});
-
-  final List<HistoryItemEntity> items;
-
-  @override
-  Widget build(BuildContext context) {
-    if (items.length == 1) {
-      return Center(
-        child: Text(
-          DateFormatter.historyDate(items.first.recordedAt),
-          style: AppTextStyle.labelSm,
-        ),
-      );
-    }
-
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: AppSpacing.gutterXs.w),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          for (final item in items)
-            Flexible(
-              child: Text(
-                DateFormatter.historyDate(item.recordedAt),
-                style: AppTextStyle.labelSm,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
+      child: SizedBox(
+        height: 196.h,
+        width: double.infinity,
+        child: LineChart(
+          LineChartData(
+            minX: minX,
+            maxX: maxX,
+            minY: 0,
+            maxY: 100,
+            clipData: const FlClipData.none(),
+            gridData: FlGridData(
+              show: true,
+              drawVerticalLine: false,
+              horizontalInterval: 25,
+              getDrawingHorizontalLine: (_) => const FlLine(
+                color: AppColors.outlineVariant,
+                strokeWidth: 1,
               ),
             ),
-        ],
+            borderData: FlBorderData(show: false),
+            titlesData: FlTitlesData(
+              topTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              rightTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              leftTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  interval: 25,
+                  reservedSize: 42.w,
+                  getTitlesWidget: (value, meta) {
+                    if (value % 25 != 0) return const SizedBox.shrink();
+                    return SideTitleWidget(
+                      meta: meta,
+                      space: 6.w,
+                      child: Text(
+                        '${value.toInt()}%',
+                        style: AppTextStyle.labelSm,
+                      ),
+                    );
+                  },
+                ),
+              ),
+              bottomTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  interval: 1,
+                  reservedSize: 28.h,
+                  getTitlesWidget: (value, meta) {
+                    final index = value.round();
+                    if ((value - index).abs() > 0.01) {
+                      return const SizedBox.shrink();
+                    }
+                    if (index < 0 || index >= completed.length) {
+                      return const SizedBox.shrink();
+                    }
+                    final isLast = index == completed.length - 1;
+                    if (!isSinglePoint &&
+                        index % labelStep != 0 &&
+                        !isLast) {
+                      return const SizedBox.shrink();
+                    }
+                    return SideTitleWidget(
+                      meta: meta,
+                      space: 8.h,
+                      child: Text(
+                        DateFormatter.monthDay(completed[index].recordedAt),
+                        style: AppTextStyle.labelSm,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+            lineTouchData: LineTouchData(
+              handleBuiltInTouches: true,
+              touchCallback: (event, response) {
+                if (event is! FlTapUpEvent) return;
+                final touched = response?.lineBarSpots;
+                if (touched == null || touched.isEmpty) return;
+                final index = touched.first.spotIndex;
+                if (index >= 0 && index < completed.length) {
+                  onPointTap?.call(completed[index]);
+                }
+              },
+              touchTooltipData: LineTouchTooltipData(
+                getTooltipColor: (_) => AppColors.primary,
+                tooltipBorderRadius: BorderRadius.circular(AppRadius.sm.r),
+                getTooltipItems: (touchedSpots) {
+                  return touchedSpots.map((spot) {
+                    final index = spot.spotIndex;
+                    if (index < 0 || index >= completed.length) return null;
+                    final item = completed[index];
+                    final percentText =
+                        '${(item.burnRate! * 100).toStringAsFixed(2)}%';
+                    final dateText = DateFormatter.monthDay(item.recordedAt);
+                    return LineTooltipItem(
+                      '$dateText\n$percentText',
+                      AppTextStyle.labelSm.copyWith(
+                        color: AppColors.surfaceWhite,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    );
+                  }).toList();
+                },
+              ),
+            ),
+            lineBarsData: [
+              LineChartBarData(
+                spots: spots,
+                isCurved: false,
+                color: AppColors.primary,
+                barWidth: 2.2,
+                isStrokeCapRound: true,
+                belowBarData: BarAreaData(
+                  show: spots.length >= 2,
+                  color: AppColors.accentSoft.withValues(alpha: 0.45),
+                ),
+                dotData: FlDotData(
+                  show: true,
+                  getDotPainter: (spot, percent, barData, index) {
+                    final item = completed[index];
+                    final level =
+                        item.level ??
+                        BurnRateLevel.fromScore(item.burnRate ?? 0.0);
+                    return FlDotCirclePainter(
+                      radius: isSinglePoint ? 5.5.r : 4.2.r,
+                      color: _dotColorForLevel(level),
+                      strokeWidth: 2,
+                      strokeColor: AppColors.primary,
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
-}
 
-class _TrendChartPainter extends CustomPainter {
-  const _TrendChartPainter({required this.scores});
-
-  final List<double> scores;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (scores.isEmpty) return;
-
-    final horizontalInset = 18.w;
-    final topInset = 12.h;
-    final bottomInset = 10.h;
-    final plotWidth = (size.width - horizontalInset * 2).clamp(1.0, size.width);
-    final plotHeight =
-        (size.height - topInset - bottomInset).clamp(1.0, size.height);
-    final baselineY = topInset + plotHeight;
-
-    final gridPaint = Paint()
-      ..color = AppColors.outlineVariant
-      ..strokeWidth = 1;
-
-    for (int i = 0; i < 4; i++) {
-      final y = topInset + (plotHeight * i / 3);
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+  Color _dotColorForLevel(BurnRateLevel level) {
+    switch (level) {
+      case BurnRateLevel.low:
+        return AppColors.decrease;
+      case BurnRateLevel.moderate:
+        return AppColors.accent;
+      case BurnRateLevel.high:
+        return AppColors.increase;
     }
-
-    final points = <Offset>[];
-    if (scores.length == 1) {
-      final y = baselineY - (scores.first * plotHeight);
-      points.add(Offset(size.width / 2, y));
-    } else {
-      for (int i = 0; i < scores.length; i++) {
-        final x = horizontalInset + (plotWidth * i / (scores.length - 1));
-        final y = baselineY - (scores[i] * plotHeight);
-        points.add(Offset(x, y));
-      }
-    }
-
-    if (points.length >= 2) {
-      final linePath = Path()..moveTo(points.first.dx, points.first.dy);
-      for (int i = 0; i < points.length - 1; i++) {
-        final p0 = points[i];
-        final p1 = points[i + 1];
-        final midX = (p0.dx + p1.dx) / 2;
-        linePath.cubicTo(midX, p0.dy, midX, p1.dy, p1.dx, p1.dy);
-      }
-
-      final areaPath = Path.from(linePath)
-        ..lineTo(points.last.dx, baselineY)
-        ..lineTo(points.first.dx, baselineY)
-        ..close();
-
-      final areaPaint = Paint()
-        ..color = AppColors.accentSoft.withValues(alpha: 0.65)
-        ..style = PaintingStyle.fill;
-      canvas.drawPath(areaPath, areaPaint);
-
-      final linePaint = Paint()
-        ..color = AppColors.primary
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.2
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round;
-      canvas.drawPath(linePath, linePaint);
-    }
-
-    for (int i = 0; i < points.length; i++) {
-      final isLatest = i == points.length - 1;
-      final radius = isLatest ? 5.5.r : 4.r;
-
-      final fillPaint = Paint()
-        ..color = isLatest ? AppColors.accent : AppColors.surfaceCard
-        ..style = PaintingStyle.fill;
-      final strokePaint = Paint()
-        ..color = AppColors.primary
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = isLatest ? 2.2 : 1.8;
-
-      canvas.drawCircle(points[i], radius, fillPaint);
-      canvas.drawCircle(points[i], radius, strokePaint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _TrendChartPainter oldDelegate) {
-    if (oldDelegate.scores.length != scores.length) return true;
-    for (int i = 0; i < scores.length; i++) {
-      if (oldDelegate.scores[i] != scores[i]) return true;
-    }
-    return false;
   }
 }

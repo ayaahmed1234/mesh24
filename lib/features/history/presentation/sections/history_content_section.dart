@@ -29,22 +29,43 @@ class HistoryContentSection extends StatefulWidget {
 }
 
 class _HistoryContentSectionState extends State<HistoryContentSection> {
+  final ScrollController _scrollController = ScrollController();
+
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<HistoryCubit>().loadHistory();
     });
   }
 
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 200) {
+      context.read<HistoryCubit>().loadMore();
+    }
+  }
+
   void _openResult(BuildContext context, HistoryItemEntity item) {
+    if (!item.isCompleted) return;
+    final rawScore = item.burnRate ?? 0.0;
     final prediction =
         item.prediction ??
         PredictionEntity(
           id: item.id,
-          burnRate: item.burnRate,
-          level: BurnRateLevel.fromScore(item.burnRate),
+          burnRate: rawScore,
+          level: item.level ?? BurnRateLevel.fromScore(rawScore),
           createdAt: item.recordedAt,
           shapFactors: const [],
         );
@@ -103,27 +124,32 @@ class _HistoryContentSectionState extends State<HistoryContentSection> {
               );
             }
 
-            final items = List<HistoryItemEntity>.of(state.items)
-              ..sort((a, b) => b.recordedAt.compareTo(a.recordedAt));
-
             return RefreshIndicator(
               color: AppColors.primary,
               backgroundColor: AppColors.surfaceCard,
               onRefresh: () => context.read<HistoryCubit>().loadHistory(),
               child: SingleChildScrollView(
+                controller: _scrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.all(AppSpacing.pageMargin.w),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const HistoryHeader(),
+                    if (state.chartItems.isNotEmpty) ...[
+                      SizedBox(height: AppSpacing.gutterLg.h),
+                      HistoryTrendChart(
+                        items: state.chartItems,
+                        onPointTap: (item) => _openResult(context, item),
+                      ),
+                    ],
                     SizedBox(height: AppSpacing.gutterLg.h),
-                    HistoryTrendChart(items: items),
-                    SizedBox(height: AppSpacing.gutterLg.h),
-                    for (final item in items) ...[
+                    for (final item in state.items) ...[
                       HistoryListItem(
                         item: item,
-                        onTap: () => _openResult(context, item),
+                        onTap: item.isCompleted
+                            ? () => _openResult(context, item)
+                            : null,
                       ),
                       const Divider(
                         height: 1,
@@ -131,6 +157,38 @@ class _HistoryContentSectionState extends State<HistoryContentSection> {
                         color: AppColors.outlineVariant,
                       ),
                     ],
+                    if (state.isLoadingMore)
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          vertical: AppSpacing.gutterMd.h,
+                        ),
+                        child: const Center(
+                          child: SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (state.loadMoreError)
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          vertical: AppSpacing.gutterSm.h,
+                        ),
+                        child: TextButton(
+                          onPressed: () =>
+                              context.read<HistoryCubit>().loadMore(),
+                          child: Text(
+                            'Could not load more. Tap to retry',
+                            style: AppTextStyle.labelMd.copyWith(
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ),
                     SizedBox(height: AppSpacing.gutterLg.h),
                     const _HistoryPrivacyNote(),
                     SizedBox(height: AppSpacing.gutterMd.h),

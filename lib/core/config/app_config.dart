@@ -1,7 +1,7 @@
 /// Central application configuration.
 ///
-/// Holds environment endpoints, mock-vs-real switch, check-in interval days,
-/// and unconfirmed input/prediction constants in one place.
+/// Holds environment endpoints, check-in interval days,
+/// and input/prediction constants in one place.
 class AppConfig {
   AppConfig._();
 
@@ -11,28 +11,35 @@ class AppConfig {
   /// Base URL for backend API requests (never hardcode in datasources).
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://api.steady.app/v1',
+    defaultValue: 'http://mesh24ala7.runasp.net',
   );
-
-  /// Single switch in DI to toggle between mock and real remote datasources.
-  static const bool useMockData = true;
 
   /// Network timeouts.
   static const Duration connectTimeout = Duration(seconds: 15);
   static const Duration receiveTimeout = Duration(seconds: 15);
+  static const Duration checkInSubmitReceiveTimeout = Duration(seconds: 120);
+
+  /// Password validation rules (matching backend registration policy).
+  static const int minPasswordLength = 6;
+  static const bool requirePasswordUppercase = true;
+  static const bool requirePasswordLowercase = true;
+  static const bool requirePasswordDigit = true;
+  static const bool requirePasswordNonAlphanumeric = true;
 
   /// Rolling interval in days before the next weekly check-in opens.
   static const int checkInIntervalDays = 7;
 
-  /// Job level range (unconfirmed, kept here for easy adjustment).
+  /// Job level range (designation, confirmed 0..5).
   static const int jobLevelMin = 0;
   static const int jobLevelMax = 5;
   static const int defaultJobLevel = 2;
 
-  /// Daily work hours range (unconfirmed, kept here for easy adjustment).
+  /// Daily work hours range (workHoursPerDay).
+  // TODO: team still needs to confirm the real product range.
   static const int workHoursMin = 1;
-  static const int workHoursMax = 16;
-  static const int defaultWorkHours = 7;
+  static const int workHoursMax = 24;
+  static const double defaultWorkHours = 7.0;
+  static const int workHoursMaxDecimals = 2;
 
   /// Mental fatigue score range (unconfirmed, kept here for easy adjustment).
   static const int mentalFatigueMin = 0;

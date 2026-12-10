@@ -21,6 +21,20 @@ class PredictionRepositoryImpl implements PredictionRepository {
   }
 
   @override
+  Future<ApiResult<PredictionEntity>> getCheckInPrediction({
+    required String checkInId,
+  }) async {
+    try {
+      final result = await _remoteDataSource.getCheckInPrediction(
+        checkInId: checkInId,
+      );
+      return ApiResult.success(result);
+    } catch (e) {
+      return ApiResult.failure(ErrorHandler.handle(e));
+    }
+  }
+
+  @override
   Future<ApiResult<PredictionEntity>> calculatePrediction({
     required int mentalFatigue,
     required int resourceAllocation,

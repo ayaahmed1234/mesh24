@@ -11,9 +11,22 @@ abstract class AuthRepository {
     required String fullName,
     required String email,
     required String password,
+    String? confirmPassword,
   });
 
   Future<ApiResult<void>> forgotPassword({required String email});
+
+  Future<ApiResult<void>> verifyResetOtp({
+    required String email,
+    required String otp,
+  });
+
+  Future<ApiResult<void>> resetPassword({
+    required String email,
+    required String otp,
+    required String newPassword,
+    required String confirmNewPassword,
+  });
 
   Future<ApiResult<void>> signOut();
 

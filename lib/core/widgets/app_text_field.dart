@@ -80,6 +80,7 @@ class _AppTextFieldState extends State<AppTextField> {
           decoration: InputDecoration(
             hintText: widget.hintText,
             errorText: widget.errorText,
+            errorMaxLines: 6,
             errorStyle: AppTextStyle.labelSm.copyWith(
               color: AppColors.increase,
             ),

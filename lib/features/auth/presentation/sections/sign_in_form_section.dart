@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/config/app_config.dart';
+import '../../../../core/error/error_copy.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -12,6 +13,8 @@ import '../../../../core/utils/app_validators.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/app_toast.dart';
+import '../../../profile/presentation/cubit/profile_cubit.dart';
+import '../../../profile/presentation/cubit/profile_state.dart';
 import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 import '../widgets/brand_logo_badge.dart';
@@ -19,7 +22,9 @@ import '../widgets/brand_logo_badge.dart';
 /// Sign-in form section wired to [AuthCubit] for validation, submission,
 /// error feedback, and post-auth routing.
 class SignInFormSection extends StatefulWidget {
-  const SignInFormSection({super.key});
+  const SignInFormSection({super.key, this.initialEmail});
+
+  final String? initialEmail;
 
   @override
   State<SignInFormSection> createState() => _SignInFormSectionState();
@@ -27,8 +32,18 @@ class SignInFormSection extends StatefulWidget {
 
 class _SignInFormSectionState extends State<SignInFormSection> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
+  late final TextEditingController _emailController;
   final _passwordController = TextEditingController();
+
+  String? _emailServerError;
+  String? _passwordServerError;
+  bool _awaitingProfileCheck = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController = TextEditingController(text: widget.initialEmail ?? '');
+  }
 
   @override
   void dispose() {
@@ -37,7 +52,17 @@ class _SignInFormSectionState extends State<SignInFormSection> {
     super.dispose();
   }
 
+  void _clearServerErrors() {
+    if (_emailServerError != null || _passwordServerError != null) {
+      setState(() {
+        _emailServerError = null;
+        _passwordServerError = null;
+      });
+    }
+  }
+
   void _submit() {
+    _clearServerErrors();
     if (!(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
     context.read<AuthCubit>().signIn(
@@ -50,24 +75,58 @@ class _SignInFormSectionState extends State<SignInFormSection> {
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
 
     if (state is AuthError) {
-      AppToast.showError(context, state.message);
+      final emailErr = state.fieldError('email');
+      final passwordErr = state.fieldError('password');
+
+      setState(() {
+        _emailServerError = emailErr;
+        _passwordServerError = passwordErr;
+      });
+
+      if (emailErr == null && passwordErr == null) {
+        AppToast.showError(context, state.message);
+      }
       return;
     }
 
     if (state is AuthSuccess && state.user != null) {
-      final destination = state.user!.hasCompletedWorkProfile
-          ? AppRoutes.homeName
-          : AppRoutes.workProfileName;
-      context.goNamed(destination);
+      setState(() => _awaitingProfileCheck = true);
+      context.read<ProfileCubit>().loadProfile(forceRefresh: true);
+    }
+  }
+
+  void _handleProfileState(BuildContext context, ProfileState state) {
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    if (!_awaitingProfileCheck) return;
+
+    if (state is ProfileSuccess) {
+      setState(() => _awaitingProfileCheck = false);
+      context.goNamed(AppRoutes.homeName);
+    } else if (state is ProfileEmpty) {
+      setState(() => _awaitingProfileCheck = false);
+      context.goNamed(AppRoutes.workProfileName);
+    } else if (state is ProfileError) {
+      setState(() => _awaitingProfileCheck = false);
+      AppToast.showError(
+        context,
+        ErrorCopy.messageFor(
+          type: state.errorType,
+          source: AppErrorSource.profile,
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<AuthCubit, AuthState>(
-      listener: _handleAuthState,
-      builder: (context, state) {
-        final isLoading = state is AuthLoading;
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<AuthCubit, AuthState>(listener: _handleAuthState),
+        BlocListener<ProfileCubit, ProfileState>(listener: _handleProfileState),
+      ],
+      child: BlocBuilder<AuthCubit, AuthState>(
+        builder: (context, state) {
+          final isLoading = state is AuthLoading || _awaitingProfileCheck;
 
         return SafeArea(
           child: SingleChildScrollView(
@@ -110,20 +169,32 @@ class _SignInFormSectionState extends State<SignInFormSection> {
                     controller: _emailController,
                     label: 'Work email',
                     hintText: 'name@company.com',
+                    errorText: _emailServerError,
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
                     enabled: !isLoading,
                     validator: AppValidators.email,
+                    onChanged: (_) {
+                      if (_emailServerError != null) {
+                        setState(() => _emailServerError = null);
+                      }
+                    },
                   ),
                   SizedBox(height: AppSpacing.gutterMd.h),
                   AppTextField(
                     controller: _passwordController,
                     label: 'Password',
                     hintText: '••••••••••',
+                    errorText: _passwordServerError,
                     obscureText: true,
                     textInputAction: TextInputAction.done,
                     enabled: !isLoading,
                     validator: AppValidators.password,
+                    onChanged: (_) {
+                      if (_passwordServerError != null) {
+                        setState(() => _passwordServerError = null);
+                      }
+                    },
                     onFieldSubmitted: (_) => _submit(),
                   ),
                   SizedBox(height: AppSpacing.gutterSm.h),
@@ -179,8 +250,9 @@ class _SignInFormSectionState extends State<SignInFormSection> {
               ),
             ),
           ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

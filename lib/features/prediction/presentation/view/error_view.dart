@@ -14,10 +14,14 @@ class ErrorView extends StatelessWidget {
     super.key,
     this.errorType = AppErrorType.generic,
     this.source = AppErrorSource.prediction,
+    this.mayHaveBeenReceived = false,
+    this.submitStartedAtUtc,
   });
 
   final AppErrorType errorType;
   final AppErrorSource source;
+  final bool mayHaveBeenReceived;
+  final DateTime? submitStartedAtUtc;
 
   void _handleBack(BuildContext context) {
     switch (source) {
@@ -62,6 +66,8 @@ class ErrorView extends StatelessWidget {
           child: ErrorContentSection(
             errorType: errorType,
             source: source,
+            mayHaveBeenReceived: mayHaveBeenReceived,
+            submitStartedAtUtc: submitStartedAtUtc,
           ),
         ),
       ),

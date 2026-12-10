@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_style.dart';
 import '../../domain/constants/prediction_copy.dart';
 import '../../domain/entities/prediction_entity.dart';
+import '../cubit/prediction_cubit.dart';
 import '../sections/result_content_section.dart';
 
 /// Screen displaying the user's burn rate estimate, SHAP factor contributions,
@@ -57,7 +60,10 @@ class ResultView extends StatelessWidget {
           ),
         ),
         body: SafeArea(
-          child: ResultContentSection(prediction: prediction),
+          child: BlocProvider<PredictionCubit>(
+            create: (_) => sl<PredictionCubit>(),
+            child: ResultContentSection(prediction: prediction),
+          ),
         ),
       ),
     );

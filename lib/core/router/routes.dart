@@ -5,8 +5,10 @@ import '../../core/error/error_copy.dart';
 import '../../features/auth/presentation/view/create_account_view.dart';
 import '../../features/auth/presentation/view/forgot_password_view.dart';
 import '../../features/auth/presentation/view/onboarding_view.dart';
+import '../../features/auth/presentation/view/reset_password_view.dart';
 import '../../features/auth/presentation/view/sign_in_view.dart';
 import '../../features/auth/presentation/view/splash_view.dart';
+import '../../features/auth/presentation/view/verify_reset_otp_view.dart';
 import '../../features/check_in/domain/entities/check_in_entity.dart';
 import '../../features/check_in/presentation/view/home_view.dart';
 import '../../features/check_in/presentation/view/weekly_check_in_view.dart';
@@ -20,7 +22,7 @@ import '../../features/profile/presentation/view/profile_view.dart';
 import '../../features/profile/presentation/view/work_profile_view.dart';
 import '../widgets/app_bottom_nav_bar.dart';
 
-/// Route paths and names for all 14 screens in Steady.
+/// Route paths and names for all screens in Steady.
 class AppRoutes {
   AppRoutes._();
 
@@ -30,6 +32,8 @@ class AppRoutes {
   static const String signIn = '/sign-in';
   static const String createAccount = '/create-account';
   static const String forgotPassword = '/forgot-password';
+  static const String verifyResetOtp = '/verify-reset-otp';
+  static const String resetPassword = '/reset-password';
   static const String workProfile = '/work-profile';
   static const String home = '/home';
   static const String weeklyCheckIn = '/check-in';
@@ -46,6 +50,8 @@ class AppRoutes {
   static const String signInName = 'signIn';
   static const String createAccountName = 'createAccount';
   static const String forgotPasswordName = 'forgotPassword';
+  static const String verifyResetOtpName = 'verifyResetOtp';
+  static const String resetPasswordName = 'resetPassword';
   static const String workProfileName = 'workProfile';
   static const String homeName = 'home';
   static const String weeklyCheckInName = 'weeklyCheckIn';
@@ -80,7 +86,12 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.signIn,
         name: AppRoutes.signInName,
-        builder: (context, state) => const SignInView(),
+        builder: (context, state) {
+          final initialEmail = state.extra is String
+              ? state.extra as String
+              : state.uri.queryParameters['email'];
+          return SignInView(initialEmail: initialEmail);
+        },
       ),
       GoRoute(
         path: AppRoutes.createAccount,
@@ -91,6 +102,16 @@ class AppRouter {
         path: AppRoutes.forgotPassword,
         name: AppRoutes.forgotPasswordName,
         builder: (context, state) => const ForgotPasswordView(),
+      ),
+      GoRoute(
+        path: AppRoutes.verifyResetOtp,
+        name: AppRoutes.verifyResetOtpName,
+        builder: (context, state) => const VerifyResetOtpView(),
+      ),
+      GoRoute(
+        path: AppRoutes.resetPassword,
+        name: AppRoutes.resetPasswordName,
+        builder: (context, state) => const ResetPasswordView(),
       ),
       GoRoute(
         path: AppRoutes.workProfile,
@@ -187,6 +208,8 @@ class AppRouter {
             return ErrorView(
               errorType: extra.errorType,
               source: extra.source,
+              mayHaveBeenReceived: extra.mayHaveBeenReceived,
+              submitStartedAtUtc: extra.submitStartedAtUtc,
             );
           }
           if (extra is AppErrorType) {

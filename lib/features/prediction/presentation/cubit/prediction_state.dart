@@ -35,11 +35,20 @@ final class PredictionError extends PredictionState {
   const PredictionError(
     this.message, {
     this.errorType = AppErrorType.generic,
+    this.mayHaveBeenReceived = false,
+    this.submitStartedAtUtc,
   });
 
   final String message;
   final AppErrorType errorType;
+  final bool mayHaveBeenReceived;
+  final DateTime? submitStartedAtUtc;
 
   @override
-  List<Object?> get props => [message, errorType];
+  List<Object?> get props => [
+    message,
+    errorType,
+    mayHaveBeenReceived,
+    submitStartedAtUtc,
+  ];
 }

@@ -8,12 +8,14 @@ import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_style.dart';
+import '../../../profile/presentation/cubit/profile_cubit.dart';
+import '../../../profile/presentation/cubit/profile_state.dart';
 import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 import '../widgets/brand_logo_badge.dart';
 
 /// Splash content section that triggers session/onboarding resolution
-/// and navigates according to [AuthCubit] state.
+/// and navigates according to [AuthCubit] and [ProfileCubit] state.
 class SplashContentSection extends StatefulWidget {
   const SplashContentSection({super.key});
 
@@ -22,6 +24,8 @@ class SplashContentSection extends StatefulWidget {
 }
 
 class _SplashContentSectionState extends State<SplashContentSection> {
+  bool _awaitingProfileCheck = false;
+
   @override
   void initState() {
     super.initState();
@@ -46,10 +50,9 @@ class _SplashContentSectionState extends State<SplashContentSection> {
       final user = state.user;
       if (user == null) {
         context.goNamed(AppRoutes.signInName);
-      } else if (user.hasCompletedWorkProfile) {
-        context.goNamed(AppRoutes.homeName);
       } else {
-        context.goNamed(AppRoutes.workProfileName);
+        _awaitingProfileCheck = true;
+        context.read<ProfileCubit>().loadProfile(forceRefresh: true);
       }
       return;
     }
@@ -59,10 +62,28 @@ class _SplashContentSectionState extends State<SplashContentSection> {
     }
   }
 
+  void _handleProfileState(BuildContext context, ProfileState state) {
+    if (!_awaitingProfileCheck) return;
+
+    if (state is ProfileSuccess) {
+      _awaitingProfileCheck = false;
+      context.goNamed(AppRoutes.homeName);
+    } else if (state is ProfileEmpty) {
+      _awaitingProfileCheck = false;
+      context.goNamed(AppRoutes.workProfileName);
+    } else if (state is ProfileError) {
+      _awaitingProfileCheck = false;
+      context.goNamed(AppRoutes.signInName);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return BlocListener<AuthCubit, AuthState>(
-      listener: _handleAuthState,
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<AuthCubit, AuthState>(listener: _handleAuthState),
+        BlocListener<ProfileCubit, ProfileState>(listener: _handleProfileState),
+      ],
       child: Center(
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: AppSpacing.pageMargin.w),

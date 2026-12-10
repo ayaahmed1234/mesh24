@@ -9,6 +9,9 @@ class HistoryItemModel extends HistoryItemEntity {
     required super.level,
     required super.topFactor,
     required super.recordedAt,
+    super.processingStatus = 'Completed',
+    super.mentalFatigueScore,
+    super.resourceAllocation,
     super.prediction,
   });
 
@@ -20,12 +23,45 @@ class HistoryItemModel extends HistoryItemEntity {
       level: BurnRateLevel.fromScore(prediction.burnRate),
       topFactor: topFactor,
       recordedAt: prediction.createdAt,
+      processingStatus: 'Completed',
+      mentalFatigueScore: prediction.mentalFatigue,
+      resourceAllocation: prediction.resourceAllocation,
       prediction: prediction,
     );
   }
 
+  factory HistoryItemModel.fromApiJson(Map<String, dynamic> json) {
+    final id = json['checkInId']?.toString() ?? json['id']?.toString() ?? '';
+    final recordedAt =
+        DateTime.tryParse(
+          (json['submittedAtUtc'] as String? ?? '').trim(),
+        )?.toLocal() ??
+        DateTime.now();
+    final processingStatus =
+        (json['processingStatus'] as String? ?? 'Completed').trim();
+    final burnRate = (json['burnRateScore'] as num?)?.toDouble();
+    final level = burnRate != null ? BurnRateLevel.fromScore(burnRate) : null;
+    final topFactorDisplayName =
+        (json['topFactorDisplayName'] as String? ?? '').trim();
+    final topFactorFallback = (json['topFactor'] as String? ?? '').trim();
+    final topFactor = topFactorDisplayName.isNotEmpty
+        ? topFactorDisplayName
+        : topFactorFallback;
+
+    return HistoryItemModel(
+      id: id,
+      burnRate: burnRate,
+      level: level,
+      topFactor: topFactor,
+      recordedAt: recordedAt,
+      processingStatus: processingStatus,
+      mentalFatigueScore: (json['mentalFatigueScore'] as num?)?.toDouble(),
+      resourceAllocation: (json['resourceAllocation'] as num?)?.toInt(),
+    );
+  }
+
   factory HistoryItemModel.fromJson(Map<String, dynamic> json) {
-    final burnRate = (json['burn_rate'] as num?)?.toDouble() ?? 0.0;
+    final burnRate = (json['burn_rate'] as num?)?.toDouble();
     final recordedAt =
         DateTime.tryParse(json['recorded_at'] as String? ?? '') ??
         DateTime.now();
@@ -38,7 +74,7 @@ class HistoryItemModel extends HistoryItemEntity {
     return HistoryItemModel(
       id: id,
       burnRate: burnRate,
-      level: BurnRateLevel.fromScore(burnRate),
+      level: burnRate != null ? BurnRateLevel.fromScore(burnRate) : null,
       topFactor: json['top_factor'] as String? ?? '',
       recordedAt: recordedAt,
       prediction: prediction,
@@ -60,9 +96,10 @@ class HistoryItemModel extends HistoryItemEntity {
     return {
       'id': id,
       'burn_rate': burnRate,
-      'level': level.name,
+      'level': level?.name,
       'top_factor': topFactor,
       'recorded_at': recordedAt.toIso8601String(),
+      'processing_status': processingStatus,
     };
   }
 }

@@ -8,10 +8,14 @@ import '../../domain/constants/prediction_copy.dart';
 
 /// Soft rounded disclaimer banner stating this is an estimate, not a diagnosis.
 class PredictionDisclaimerCard extends StatelessWidget {
-  const PredictionDisclaimerCard({super.key});
+  const PredictionDisclaimerCard({super.key, this.modelNote});
+
+  final String? modelNote;
 
   @override
   Widget build(BuildContext context) {
+    final hasNote = modelNote != null && modelNote!.trim().isNotEmpty;
+
     return Container(
       padding: EdgeInsets.all(AppSpacing.gutterMd.w),
       decoration: BoxDecoration(
@@ -28,9 +32,23 @@ class PredictionDisclaimerCard extends StatelessWidget {
           ),
           SizedBox(width: AppSpacing.gutterSm.w),
           Expanded(
-            child: Text(
-              PredictionCopy.disclaimerText,
-              style: AppTextStyle.bodyMd.copyWith(color: AppColors.onSurface),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  PredictionCopy.disclaimerText,
+                  style: AppTextStyle.bodyMd.copyWith(color: AppColors.onSurface),
+                ),
+                if (hasNote) ...[
+                  SizedBox(height: AppSpacing.gutterXs.h),
+                  Text(
+                    modelNote!.trim(),
+                    style: AppTextStyle.labelSm.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ],

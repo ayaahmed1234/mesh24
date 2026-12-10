@@ -13,6 +13,16 @@ class GetLatestPredictionUseCase {
   }
 }
 
+class GetCheckInPredictionUseCase {
+  const GetCheckInPredictionUseCase(this._repository);
+
+  final PredictionRepository _repository;
+
+  Future<ApiResult<PredictionEntity>> call({required String checkInId}) {
+    return _repository.getCheckInPrediction(checkInId: checkInId);
+  }
+}
+
 class CalculatePredictionUseCase {
   const CalculatePredictionUseCase(this._repository);
 

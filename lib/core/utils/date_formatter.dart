@@ -72,6 +72,16 @@ class DateFormatter {
     return monthDay(date);
   }
 
+  /// Returns a local date and time label for history rows (e.g. "Today · 8:10 PM").
+  static String historyDateTime(DateTime date) {
+    final local = date.toLocal();
+    final datePart = historyDate(local);
+    final hour12 = local.hour % 12 == 0 ? 12 : local.hour % 12;
+    final minute = local.minute.toString().padLeft(2, '0');
+    final period = local.hour >= 12 ? 'PM' : 'AM';
+    return '$datePart · $hour12:$minute $period';
+  }
+
   /// Returns time-of-day greeting without hardcoding user names.
   static String greetingForHour(int hour) {
     if (hour < 12) return 'Good morning,';

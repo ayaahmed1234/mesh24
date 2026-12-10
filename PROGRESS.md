@@ -123,3 +123,127 @@
 
 - [ ] **Blocked — Missing `assets/branding/app_icon.png`**: Checked `assets/branding/` before modifying `pubspec.yaml`, and `assets/branding/app_icon.png` (and `assets/branding/splash_logo.png`) does not exist yet. Stopped without creating any images or editing `pubspec.yaml`.
   - Run `flutter test tool/generate_branding_test.dart` (from Step 12a) or place your `1024x1024` `assets/branding/app_icon.png` file in place, then re-run Step 12.
+
+# Progress — Step 11a: Real Auth API
+
+- [x] **Base URL & Config Switch**: Set `AppConfig.baseUrl` to `http://mesh24ala7.runasp.net` and added `AppConfig.useRealAuth = true` (keeps `AppConfig.useMockData = true` for all other features; forgot/reset password still mock (backend 500)).
+- [x] **Secure Token Storage & JWT Parsing**: Added `flutter_secure_storage`, created `TokenStorage` (`lib/core/storage/token_storage.dart`) registered in `get_it`, and `JwtPayloadParser` (`lib/core/utils/jwt_payload_parser.dart`) to parse `name` and `email` claims with graceful fallback.
+- [x] **ProblemDetails Mapper**: Added `ApiException` (`lib/core/error/api_exception.dart`), `ValidationFailure.fieldErrors` (`lib/core/error/failures.dart`), and updated `ErrorHandler` (`lib/core/error/error_handler.dart`) for 400 field errors, 401, 423, network/timeout, and generic 5xx messages.
+- [x] **Dio Auth Interceptor**: Added `AuthInterceptor` (`lib/core/api/auth_interceptor.dart`) wired into `DioConsumer` (`lib/core/api/dio_consumer.dart`) to attach `Authorization: Bearer <accessToken>` (except register/login/refresh), refresh once on 401 with a `Completer` lock, rotate tokens, retry original requests, and clear tokens + redirect to Sign in on refresh failure.
+- [x] **Auth Endpoints & Flow**:
+  - `POST /api/auth/register` -> auto-calls `POST /api/auth/login` -> routes new users to Work profile.
+  - `POST /api/auth/login` -> stores tokens and decodes JWT user claims.
+  - `POST /api/auth/refresh` -> rotates refresh token on Splash session restore or 401.
+  - `POST /api/auth/logout` -> always clears local tokens and navigates to Sign in even if the request fails.
+  - **Note**: forgot/reset password still mock (backend 500).
+- [x] **Android Cleartext & Permissions**: Added `INTERNET` permission and `android:usesCleartextTraffic="true"` (with TODO to remove when backend moves to HTTPS) in `android/app/src/main/AndroidManifest.xml`.
+- [x] **Sign in / Create account Field Errors & Splash**: Updated `AuthCubit`, `AuthState`, `SignInFormSection`, and `CreateAccountFormSection` to map server field errors to matching `AppTextField`s and restore valid sessions on Splash.
+- [x] **Register 409 Conflict (`Step 11a-fix`)**: register 409 = email already registered (`EmailAlreadyRegisteredFailure`, `traceId` logged in debug only, inline email error + `"Sign in instead"` prefilling Sign in).
+- [x] **Password Rules & Multi-Message 400 (`Step 11a-fix2` / `Step 11a-fix3`)**: Confirmed password rules in `AppConfig` (min length 6, at least one uppercase, one lowercase, one digit, one non-alphanumeric character), live `PasswordRulesChecklist` widget (length, uppercase, lowercase, number, special character; reusable for future Reset password screen), disabled submit until rules + confirm match, and multi-message case-insensitive 400 field error mapping with `detail` snackbar fallback.
+
+# Progress — Step 11b: Real Work Profile & Profile APIs
+
+- [x] **Config & Ranges TODO**: Added `AppConfig.useRealProfile = true` (dashboard/check-in/prediction/history still mock with `AppConfig.useMockData = true`), and added `TODO: unconfirmed with the team; backend accepts 0 for both, so validate on the client` on `jobLevelMin`/`jobLevelMax` and `workHoursMin`/`workHoursMax`.
+- [x] **Entities, DTOs & Datasource**:
+  - Added `UserProfileEntity` (`lib/features/profile/domain/entities/user_profile_entity.dart`), `WorkProfileRequestDto` & `UserProfileModel` (`lib/features/profile/data/models/profile_dtos.dart`), and updated `WorkProfileEntity` / `WorkProfileModel` to map `designation` <-> `jobLevel` and `workHoursPerDay` <-> `workHoursPerDay`, plus exact strings (`"Female"`/`"Male"`, `"Product"`/`"Service"`, `"Yes"`/`"No"`).
+  - Wired `ProfileRealDataSource` (`lib/features/profile/data/datasources/profile_real_datasource.dart`) via the existing `DioConsumer` + `AuthInterceptor` to:
+    - `GET /api/profile/me` (returns `null` on 404)
+    - `POST /api/work-profile` (falls back to `PUT /api/work-profile/me` on 409)
+    - `GET /api/work-profile/me` (returns `null` on 404)
+    - `PUT /api/work-profile/me`
+- [x] **Routing Rule (`hasCompletedWorkProfile`) & In-Memory Caching**:
+  - Removed hardcoded `hasCompletedWorkProfile: true` from `AuthRealDataSource` and `AuthTokensDto.toUserModel`.
+  - After sign in and on Splash session restore, `SignInFormSection` and `SplashContentSection` call `ProfileCubit.loadProfile(forceRefresh: true)` (`GET /api/profile/me`): if 404 or `workProfile == null` -> Work profile, otherwise -> Home. Register + auto-login routes new users to Work profile.
+  - `ProfileCubit` caches `UserProfileEntity` in memory so Home and Profile do not refetch on tab switches, and refetches after login and after work profile mutations.
+- [x] **Home Header, Work Profile & Profile Screens**:
+  - `HomeDashboardSection` reads `fullName` from `ProfileCubit` (`/api/profile/me`) instead of the JWT.
+  - `WorkProfileFormSection` saves via `POST /api/work-profile` (409 -> `PUT`), navigates to Home on success, and displays case-insensitive server 400 field errors under matching fields.
+  - `ProfileContentSection` & `WorkProfileEditor` display `fullName`, `email`, and work profile fields from `/api/profile/me`, edit via `PUT /api/work-profile/me` with inline field errors, and refresh from `/api/profile/me`.
+  - **Note**: Dashboard, check-in, prediction, and history are still mock (`AppConfig.useMockData = true`).
+- [x] **Confirmed Ranges (`Step 11b-fix`)**:
+  - `designation` (`jobLevelMin = 0`, `jobLevelMax = 5`) confirmed (`0..5` integer chips); removed TODO.
+  - `workHoursPerDay` (`workHoursMin = 1`, `workHoursMax = 24`, `workHoursMaxDecimals = 2`, `defaultWorkHours = 7.0`) updated to `double` across entity/model/DTO and decimal `AppTextField` inputs in Work profile & Profile editor (with TODO that the team still needs to confirm the real product range).
+  - Client `Low`/`Moderate`/`High` burn rate levels continue to be computed from `burnRateScore` using `AppConfig` thresholds (backend `riskLevel` not used).
+
+# Progress — Step 12: Forgot Password via Email OTP (Real API)
+
+- [x] **Real Email OTP Endpoints & Interceptor**:
+  - Added `ForgotPasswordRequestDto`, `VerifyResetOtpRequestDto`, and `ResetPasswordRequestDto` in `lib/features/auth/data/models/auth_dtos.dart`.
+  - Implemented `forgotPassword`, `verifyResetOtp`, and `resetPassword` in `AuthRealDataSource` (`POST /api/auth/forgot-password`, `POST /api/auth/verify-reset-otp`, `POST /api/auth/reset-password`).
+  - Removed the `AuthMockDataSource` fallback from `AuthRepositoryImpl` and `injection_container.dart`.
+  - Added all three paths to `_publicAuthPaths` and `_noRefreshOn401Paths` in `AuthInterceptor` (no Bearer token, no 401 refresh) and excluded `/api/auth/verify-reset-otp` and `/api/auth/reset-password` request bodies from `DioConsumer`'s debug logger so OTPs are never printed.
+  - Added `429` rate-limit handling in `ErrorHandler` and `AppValidators.otp`.
+- [x] **Screens & In-Memory State**:
+  - Updated `ForgotPasswordFormSection` (`Send Code` button, generic flow, clears flow state on exit).
+  - Created `OtpCodeInput`, `VerifyResetOtpSection`, and `VerifyResetOtpView` (6-digit numeric input, 5-minute `mm:ss` expiry countdown, 60-second `Resend Code` cooldown restarting both timers, loading-disabled buttons).
+  - Created `ResetPasswordFormSection` and `ResetPasswordView` (reuses `PasswordRulesChecklist` hidden until typing, submit button not disabled, maps 400 field errors, shows `"Password reset successful"` and navigates to Sign in).
+  - Kept `email` and `otp` strictly in `AuthCubit` memory (cleared on success and on leaving/cancelling the flow).
+  - Wired `/verify-reset-otp` (`AppRoutes.verifyResetOtpName`) and `/reset-password` (`AppRoutes.resetPasswordName`) in `lib/core/router/routes.dart`.
+  - Updated `APP_SPEC.md` and `PROGRESS.md`.
+
+# Progress — Step 13: Real Weekly Check-in + Dashboard + Result
+
+- [x] **Config & Models**:
+  - Added `AppConfig.useRealCheckIn = true` in `lib/core/config/app_config.dart` (preserving mock fallback when disabled; History remains untouched).
+  - Updated `CheckInEntity`/`CheckInModel`, `PredictionEntity`/`PredictionModel`, `ShapFactorEntity`/`ShapFactorModel`, and added `DashboardEntity`/`DashboardModel` with `checkInId`, `processingStatus`, `submittedAt`, `modelNote`, `direction`, `displayOrder`, and unrounded numeric values.
+- [x] **Real Datasources & DI**:
+  - Wired `CheckInRealDataSource` and `PredictionRealDataSource` to `POST /api/check-ins` and `GET /api/dashboard` via `DioConsumer` (Bearer handled by `AuthInterceptor`).
+  - Updated `injection_container.dart` and `main.dart` (avoiding unauthenticated `/api/dashboard` call on Splash).
+- [x] **Home, Weekly Check-in, Calculating & Result**:
+  - Updated `GetCheckInAvailabilityUseCase` and `CheckInCubit` to compute 7-day availability strictly from `latestPrediction.submittedAtUtc` (open immediately when `latestPrediction == null`, unaffected by failed `latestCheckIn`).
+  - Updated `HomeDashboardSection` to render `latestPrediction`, `burnRateScoreDifference` (with sign), and new-user empty state from `GET /api/dashboard`.
+  - Updated `WeeklyCheckInSection` & `CalculatingStatusSection` so `POST /api/check-ins` runs while Calculating is shown, routing to Error if `processingStatus != "Completed"` or `prediction == null`.
+  - Updated `ResultContentSection`, `PredictionDisclaimerCard`, and `CheckInInputsSummary` to display `displayName` ordered by `displayOrder` (excluding `Work Hours Per Day`), `modelNote`, and client-computed `Low`/`Moderate`/`High` levels.
+  - Updated `APP_SPEC.md` and `PROGRESS.md`.
+
+# Progress — Step 14: Real History & History Line Chart
+
+- [x] **Config & DI**: Added `AppConfig.useRealHistory = true` in `lib/core/config/app_config.dart` and wired `HistoryRemoteDataSource` in `lib/core/di/injection_container.dart` so History uses `HistoryRealDataSource` independently of `AppConfig.useMockData` (preserving `HistoryMockDataSource` for debugging).
+- [x] **Paginated History Domain & Data Layer**:
+  - Updated `HistoryItemEntity` / `HistoryItemModel` (`processingStatus`, nullable `burnRate` / `level`, `topFactorDisplayName`, local `recordedAt`) and added `HistoryPageEntity` / `HistoryPageModel` for `GET /api/check-ins?page=1&pageSize=20&status=`.
+  - Updated `HistoryRealDataSource`, `HistoryMockDataSource`, `HistoryRepository`, `HistoryRepositoryImpl`, and `GetHistoryUseCase` to return paginated `HistoryPageEntity` results.
+- [x] **History Cubit & Content Section**:
+  - Updated `HistoryCubit` and `HistoryState` for paginated list loading (`loadMore` on scroll until `totalCount` is reached), pull-to-refresh (`loadHistory`), and full-history chart backfill (fetching all `pageSize: 20` pages when `totalCount` exceeds page 1, filtering `processingStatus == "Completed"` and `burnRateScore != null`, sorted ascending by `submittedAtUtc`).
+  - Updated `HistoryContentSection` so tapping a completed row or chart point opens `ResultView` (`GET /api/check-ins/{checkInId}` via `CheckInModel.fromApiJson` with loading shimmer and friendly error + Retry), while non-completed rows (`Failed`/`Pending`) do nothing on tap.
+- [x] **History List Row & `fl_chart` Line Chart**:
+  - Added `DateFormatter.historyDateTime` and updated `HistoryListItem` to display local date/time, `burnRateScore * 100` with 2 decimals (`%`), client-computed `BurnRateLevel`, and `topFactorDisplayName` for completed items, or a clear status badge without percentage for `Failed`/`Pending` items.
+  - Added `fl_chart` to `pubspec.yaml` and rebuilt `HistoryTrendChart` using `LineChart` (0%–100% Y axis, local date X axis, real points only including single-point rendering, level-colored dots, and tap-to-open detail).
+- [x] **Docs**: Updated `APP_SPEC.md` and `PROGRESS.md`.
+
+# Progress — Step 15: Robust Check-in Submit (Slow Responses & Duplicate Prevention)
+
+- [x] **120s Submit Timeout**: Added `AppConfig.checkInSubmitReceiveTimeout = Duration(seconds: 120)` in `lib/core/config/app_config.dart`, optional `receiveTimeout` parameter on `ApiConsumer.post` / `DioConsumer.post`, and passed it in `PredictionRealDataSource.calculatePrediction` for `POST /api/check-ins` only (all other requests keep `AppConfig.receiveTimeout`).
+- [x] **Duplicate Submit Guard**: Guarded `PredictionCubit.calculatePrediction` with an in-flight flag (`isSubmittingCheckIn`) and `submitStartedAtUtc` tracking, prevented re-triggering on `CalculatingStatusSection`, and disabled the Weekly check-in submit button (`isLoading`) while a submit is in flight.
+- [x] **Calculating Slow-Response Message**: Added a 15-second timer in `CalculatingStatusSection` to display `"This is taking longer than usual, please keep the app open."` under the steps without fake progress.
+- [x] **Timeout / Interrupted-Connection Recovery**: On timeout or mid-flight connection loss (`mayHaveBeenReceived == true`), `ErrorContentSection` informs the user that their check-in may have been received and `"Try again"` calls `GET /api/dashboard` first: if `latestPrediction` (`submittedAtUtc`) is newer than the submit attempt, it refreshes availability and navigates to `ResultView`; otherwise it allows resubmitting on Weekly check-in. Immediate pre-request `"no internet"` errors stay unchanged.
+- [x] **History Processing Badge**: Verified `HistoryListItem` already displays a non-error `"Processing"` badge (`AppColors.accentSoft` / `AppColors.primary`).
+
+# Progress — Step 16: Remove Mock Data
+
+- [x] **Deleted Mock Datasources & Mock Data**: Removed `*MockDataSource` and `*/data/mock/*` files for `auth`, `profile`, `check_in`, `prediction`, and `history`.
+- [x] **Removed Feature Flags & DI Branches**: Removed `useMockData`, `useRealAuth`, `useRealProfile`, `useRealCheckIn`, and `useRealHistory` from `lib/core/config/app_config.dart` and `lib/core/di/injection_container.dart`, wiring only the real datasources.
+- [x] **Removed Mock Branches & Debug Parameters**:
+  - Removed the mock fallback branch and unused `PredictionRepository` dependency from `GetCheckInAvailabilityUseCase` (`lib/features/check_in/domain/usecases/get_check_in_availability_usecase.dart`).
+  - Removed the mock submit branch and unused `_isSubmitting` state from `WeeklyCheckInSection` (`lib/features/check_in/presentation/sections/weekly_check_in_section.dart`).
+  - Removed the `AppConfig.useRealCheckIn` guard and unused `app_config.dart` import from `ResultContentSection` (`lib/features/prediction/presentation/sections/result_content_section.dart`).
+  - Removed `simulateEmpty` across `HistoryRemoteDataSource`, `HistoryRealDataSource`, `HistoryRepository`, `HistoryRepositoryImpl`, `GetHistoryUseCase`, and `HistoryCubit`.
+- [x] **Updated Tests & Docs**: Updated `test/widget_test.dart` to remove mock DI flags and use a local fake `CheckInRepository` for `GetCheckInAvailabilityUseCase`, and updated `APP_SPEC.md` and `PROGRESS.md`.
+
+
+# Progress — Step 17: Package Name & App Icon Configuration
+
+- [x] **Package Name / Bundle ID Verification & Updates**:
+  - Verified `android/app/build.gradle.kts` (`namespace` and `applicationId`), `android/app/src/main/kotlin/com/mesh247/app/MainActivity.kt` (`package com.mesh247.app`), `android/app/src/main/AndroidManifest.xml` (`android:label="mesh 24/7"`), and `ios/Runner.xcodeproj/project.pbxproj` (`PRODUCT_BUNDLE_IDENTIFIER = com.mesh247.app` / `com.mesh247.app.RunnerTests`) were already configured from Step 11.
+  - Updated remaining `com.example.mesh24` identifiers to `com.mesh247.app` in `macos/Runner/Configs/AppInfo.xcconfig`, `macos/Runner.xcodeproj/project.pbxproj`, and `linux/CMakeLists.txt`.
+- [x] **App Icon Configuration**:
+  - Verified `assets/icon/app_icon.png` and `assets/icon/app_icon_foreground.png` exist.
+  - Added `flutter_launcher_icons: ^0.14.3` under `dev_dependencies` and configured `flutter_launcher_icons` in `pubspec.yaml` (`android: true`, `ios: true`, `image_path: "assets/icon/app_icon.png"`, `adaptive_icon_background: "#1D2B4F"`, `adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"`).
+- [ ] **Generate Icons**: Run `flutter pub get` and `dart run flutter_launcher_icons` to generate the Android and iOS launcher icons.
+
+
+# Progress — Step 18: Android Release Readiness
+
+- [x] **Main Manifest Permissions & Cleartext Traffic**: Verified `android/app/src/main/AndroidManifest.xml` already includes `<uses-permission android:name="android.permission.INTERNET"/>`, `android:usesCleartextTraffic="true"`, and the `TODO` comment to remove cleartext traffic when the backend moves to HTTPS.
+- [x] **Debug-Only Logging**: Verified `DioConsumer` (`lib/core/api/dio_consumer.dart`) attaches `_RedactedLogInterceptor` only under `if (kDebugMode)` (with `requestHeader: false`, `responseHeader: false`, and OTP/password-reset request body redaction), and `ErrorHandler` (`lib/core/error/error_handler.dart`) guards `debugPrint` with `kDebugMode`. Release builds print nothing.
+- [x] **Release Build Config**: Verified `android/app/build.gradle.kts` (`buildTypes.release`) keeps `signingConfig = signingConfigs.getByName("debug")` with `isMinifyEnabled` and `isShrinkResources` unset (disabled by default, no ProGuard files in `android/`), so R8 will not strip `flutter_secure_storage`.
+- [x] **No Debug Banners, Test Screens, or Debug Flags**: Verified `debugShowCheckedModeBanner: false` in `lib/main.dart`, no test routes in `lib/core/router/routes.dart`, and no debug/mock flags in `lib/core/config/app_config.dart` or `lib/`.

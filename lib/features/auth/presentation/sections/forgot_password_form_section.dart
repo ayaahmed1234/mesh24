@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_style.dart';
@@ -15,7 +16,7 @@ import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 
 /// Forgot-password form section wired to [AuthCubit] for email validation,
-/// reset link submission, and returning to Sign in with a success toast.
+/// OTP request submission, and navigating to OTP verification.
 class ForgotPasswordFormSection extends StatefulWidget {
   const ForgotPasswordFormSection({super.key});
 
@@ -27,6 +28,12 @@ class ForgotPasswordFormSection extends StatefulWidget {
 class _ForgotPasswordFormSectionState extends State<ForgotPasswordFormSection> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<AuthCubit>().clearPasswordResetFlow();
+  }
 
   @override
   void dispose() {
@@ -42,6 +49,11 @@ class _ForgotPasswordFormSectionState extends State<ForgotPasswordFormSection> {
     );
   }
 
+  void _handleBack() {
+    context.read<AuthCubit>().clearPasswordResetFlow();
+    context.pop();
+  }
+
   void _handleAuthState(BuildContext context, AuthState state) {
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
 
@@ -50,9 +62,8 @@ class _ForgotPasswordFormSectionState extends State<ForgotPasswordFormSection> {
       return;
     }
 
-    if (state is AuthSuccess && state.message != null) {
-      AppToast.showSuccess(context, state.message!);
-      context.pop();
+    if (state is ForgotPasswordCodeSent && !state.isResend) {
+      context.pushNamed(AppRoutes.verifyResetOtpName);
     }
   }
 
@@ -63,73 +74,83 @@ class _ForgotPasswordFormSectionState extends State<ForgotPasswordFormSection> {
       builder: (context, state) {
         final isLoading = state is AuthLoading;
 
-        return SafeArea(
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppSpacing.pageMargin.w),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(height: AppSpacing.gutterSm.h),
-                  IconButton(
-                    onPressed: isLoading ? null : () => context.pop(),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                    icon: Icon(
-                      Icons.arrow_back,
-                      color: AppColors.primary,
-                      size: 22.sp,
+        return PopScope(
+          canPop: !isLoading,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) {
+              context.read<AuthCubit>().clearPasswordResetFlow();
+            }
+          },
+          child: SafeArea(
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: AppSpacing.pageMargin.w,
+              ),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(height: AppSpacing.gutterSm.h),
+                    IconButton(
+                      onPressed: isLoading ? null : _handleBack,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      icon: Icon(
+                        Icons.arrow_back,
+                        color: AppColors.primary,
+                        size: 22.sp,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: AppSpacing.gutterLg.h),
-                  Text(
-                    'Reset your password',
-                    style: AppTextStyle.headlineLg,
-                  ),
-                  SizedBox(height: AppSpacing.gutterSm.h),
-                  Text(
-                    "Enter your work email and we'll send you a link to set a new password.",
-                    style: AppTextStyle.bodyMd,
-                  ),
-                  SizedBox(height: AppSpacing.gutterXl.h),
-                  AppTextField(
-                    controller: _emailController,
-                    label: 'Work email',
-                    hintText: 'name@company.com',
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.done,
-                    enabled: !isLoading,
-                    validator: AppValidators.email,
-                    onFieldSubmitted: (_) => _submit(),
-                  ),
-                  SizedBox(height: AppSpacing.gutterMd.h),
-                  AppCard(
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.info_outline,
-                          color: AppColors.onSurfaceVariant,
-                          size: 18.sp,
-                        ),
-                        SizedBox(width: AppSpacing.gutterSm.w),
-                        Expanded(
-                          child: Text(
-                            'The link works for 30 minutes.',
-                            style: AppTextStyle.bodyMd,
+                    SizedBox(height: AppSpacing.gutterLg.h),
+                    Text(
+                      'Reset your password',
+                      style: AppTextStyle.headlineLg,
+                    ),
+                    SizedBox(height: AppSpacing.gutterSm.h),
+                    Text(
+                      "Enter your work email and we'll send you a 6-digit verification code.",
+                      style: AppTextStyle.bodyMd,
+                    ),
+                    SizedBox(height: AppSpacing.gutterXl.h),
+                    AppTextField(
+                      controller: _emailController,
+                      label: 'Work email',
+                      hintText: 'name@company.com',
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.done,
+                      enabled: !isLoading,
+                      validator: AppValidators.email,
+                      onFieldSubmitted: (_) => _submit(),
+                    ),
+                    SizedBox(height: AppSpacing.gutterMd.h),
+                    AppCard(
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            color: AppColors.onSurfaceVariant,
+                            size: 18.sp,
                           ),
-                        ),
-                      ],
+                          SizedBox(width: AppSpacing.gutterSm.w),
+                          Expanded(
+                            child: Text(
+                              'The verification code expires in 5 minutes.',
+                              style: AppTextStyle.bodyMd,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const Spacer(),
-                  AppButton(
-                    label: 'Send reset link',
-                    isLoading: isLoading,
-                    onPressed: _submit,
-                  ),
-                  SizedBox(height: AppSpacing.gutterLg.h),
-                ],
+                    const Spacer(),
+                    AppButton(
+                      label: 'Send Code',
+                      isLoading: isLoading,
+                      onPressed: isLoading ? null : _submit,
+                    ),
+                    SizedBox(height: AppSpacing.gutterLg.h),
+                  ],
+                ),
               ),
             ),
           ),

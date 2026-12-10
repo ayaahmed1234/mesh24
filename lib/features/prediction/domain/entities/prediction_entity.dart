@@ -22,16 +22,30 @@ class ShapFactorEntity extends Equatable {
     required this.featureName,
     required this.contribution,
     required this.explanation,
+    this.direction,
+    this.displayOrder = 0,
   });
 
   final String featureName;
   final double contribution;
   final String explanation;
+  final String? direction;
+  final int displayOrder;
 
-  bool get isIncrease => contribution >= 0;
+  bool get isIncrease {
+    if (direction == 'increases_prediction') return true;
+    if (direction == 'decreases_prediction') return false;
+    return contribution >= 0;
+  }
 
   @override
-  List<Object?> get props => [featureName, contribution, explanation];
+  List<Object?> get props => [
+    featureName,
+    contribution,
+    explanation,
+    direction,
+    displayOrder,
+  ];
 }
 
 class PredictionEntity extends Equatable {
@@ -41,19 +55,23 @@ class PredictionEntity extends Equatable {
     required this.level,
     required this.createdAt,
     required this.shapFactors,
+    this.submittedAt,
     this.deltaFromLastWeek,
     this.mentalFatigue,
     this.resourceAllocation,
+    this.modelNote,
   });
 
   final String id;
   final double burnRate;
   final BurnRateLevel level;
   final DateTime createdAt;
+  final DateTime? submittedAt;
   final List<ShapFactorEntity> shapFactors;
   final double? deltaFromLastWeek;
-  final int? mentalFatigue;
+  final double? mentalFatigue;
   final int? resourceAllocation;
+  final String? modelNote;
 
   @override
   List<Object?> get props => [
@@ -61,9 +79,11 @@ class PredictionEntity extends Equatable {
     burnRate,
     level,
     createdAt,
+    submittedAt,
     shapFactors,
     deltaFromLastWeek,
     mentalFatigue,
     resourceAllocation,
+    modelNote,
   ];
 }

@@ -10,7 +10,7 @@ import '../../../../core/widgets/app_card.dart';
 class CheckInInfoNote extends StatelessWidget {
   const CheckInInfoNote({super.key, required this.workHoursPerDay});
 
-  final int workHoursPerDay;
+  final num workHoursPerDay;
 
   @override
   Widget build(BuildContext context) {

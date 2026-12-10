@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -41,14 +43,17 @@ class _CalculatingStatusSectionState extends State<CalculatingStatusSection>
     'Work profile applied',
     'Preparing your explanation',
   ];
+  static const Duration _slowThreshold = Duration(seconds: 15);
 
   late final AnimationController _controller;
   late final Animation<double> _progressAnimation;
+  Timer? _slowTimer;
 
   bool _sawLoading = false;
   bool _predictionSucceeded = false;
   bool _animationCompleted = false;
   bool _hasNavigated = false;
+  bool _isTakingLonger = false;
   PredictionEntity? _latestPrediction;
 
   @override
@@ -72,6 +77,12 @@ class _CalculatingStatusSectionState extends State<CalculatingStatusSection>
       }
     });
 
+    _slowTimer = Timer(_slowThreshold, () {
+      if (mounted && !_hasNavigated) {
+        setState(() => _isTakingLonger = true);
+      }
+    });
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _startCalculation();
@@ -80,6 +91,7 @@ class _CalculatingStatusSectionState extends State<CalculatingStatusSection>
 
   @override
   void dispose() {
+    _slowTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     super.dispose();
@@ -100,11 +112,19 @@ class _CalculatingStatusSectionState extends State<CalculatingStatusSection>
       context.read<CheckInCubit>().loadAvailability();
       _tryNavigateToResult();
     } else if (_sawLoading && predictionState is PredictionError) {
-      _navigateToError(predictionState.errorType);
+      _navigateToError(predictionState);
     }
   }
 
   void _startCalculation() {
+    final predictionCubit = context.read<PredictionCubit>();
+    if (predictionCubit.isSubmittingCheckIn ||
+        predictionCubit.state is PredictionLoading) {
+      _sawLoading = true;
+      _controller.forward();
+      return;
+    }
+
     final resolvedCheckIn = _resolveCheckIn();
     if (resolvedCheckIn == null) {
       _hasNavigated = true;
@@ -116,7 +136,7 @@ class _CalculatingStatusSectionState extends State<CalculatingStatusSection>
     final profile = profileState is ProfileSuccess ? profileState.profile : null;
 
     _controller.forward();
-    context.read<PredictionCubit>().calculatePrediction(
+    predictionCubit.calculatePrediction(
       mentalFatigue: resolvedCheckIn.mentalFatigue,
       resourceAllocation: resolvedCheckIn.resourceAllocation,
       profile: profile,
@@ -146,13 +166,14 @@ class _CalculatingStatusSectionState extends State<CalculatingStatusSection>
       context.read<CheckInCubit>().loadAvailability();
       _tryNavigateToResult();
     } else if (state is PredictionError) {
-      _navigateToError(state.errorType);
+      _navigateToError(state);
     }
   }
 
   void _tryNavigateToResult() {
     if (_predictionSucceeded && _animationCompleted && !_hasNavigated && mounted) {
       _hasNavigated = true;
+      _slowTimer?.cancel();
       context.pushReplacementNamed(
         AppRoutes.resultName,
         extra: _latestPrediction,
@@ -160,14 +181,17 @@ class _CalculatingStatusSectionState extends State<CalculatingStatusSection>
     }
   }
 
-  void _navigateToError(AppErrorType errorType) {
+  void _navigateToError(PredictionError errorState) {
     if (_hasNavigated || !mounted) return;
     _hasNavigated = true;
+    _slowTimer?.cancel();
     context.pushReplacementNamed(
       AppRoutes.errorName,
       extra: ErrorRouteArgs(
-        errorType: errorType,
+        errorType: errorState.errorType,
         source: AppErrorSource.prediction,
+        mayHaveBeenReceived: errorState.mayHaveBeenReceived,
+        submitStartedAtUtc: errorState.submitStartedAtUtc,
       ),
     );
   }
@@ -226,6 +250,14 @@ class _CalculatingStatusSectionState extends State<CalculatingStatusSection>
                       ],
                     ),
                   ),
+                  if (_isTakingLonger) ...[
+                    SizedBox(height: AppSpacing.gutterLg.h),
+                    Text(
+                      'This is taking longer than usual, please keep the app open.',
+                      textAlign: TextAlign.center,
+                      style: AppTextStyle.bodyMd,
+                    ),
+                  ],
                 ],
               );
             },

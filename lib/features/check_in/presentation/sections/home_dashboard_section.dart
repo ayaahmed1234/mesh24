@@ -11,11 +11,9 @@ import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/widgets/app_empty_state_widget.dart';
 import '../../../../core/widgets/app_shimmer.dart';
 import '../../../../core/widgets/app_toast.dart';
-import '../../../auth/presentation/cubit/auth_cubit.dart';
-import '../../../auth/presentation/cubit/auth_state.dart';
 import '../../../prediction/domain/entities/prediction_entity.dart';
-import '../../../prediction/presentation/cubit/prediction_cubit.dart';
-import '../../../prediction/presentation/cubit/prediction_state.dart';
+import '../../../profile/presentation/cubit/profile_cubit.dart';
+import '../../../profile/presentation/cubit/profile_state.dart';
 import '../cubit/check_in_cubit.dart';
 import '../cubit/check_in_state.dart';
 import '../widgets/burn_rate_summary_card.dart';
@@ -62,7 +60,6 @@ class _HomeDashboardSectionState extends State<HomeDashboardSection> {
 
   void _refreshDashboard() {
     context.read<CheckInCubit>().loadAvailability();
-    context.read<PredictionCubit>().loadLatestPrediction();
   }
 
   String _formatDelta(double? delta) {
@@ -78,190 +75,169 @@ class _HomeDashboardSectionState extends State<HomeDashboardSection> {
 
   @override
   Widget build(BuildContext context) {
-    final authState = context.watch<AuthCubit>().state;
-    final fullName = authState is AuthSuccess
-        ? (authState.user?.fullName.trim() ?? '')
-        : '';
+    final profileCubit = context.watch<ProfileCubit>();
+    final profileState = profileCubit.state;
+    final userProfile = switch (profileState) {
+      ProfileSuccess(:final userProfile) => userProfile,
+      ProfileEmpty(:final userProfile) => userProfile,
+      _ => profileCubit.cachedUserProfile,
+    };
+    final fullName = userProfile?.fullName.trim() ?? '';
     final displayName = fullName.isEmpty ? 'there' : fullName.split(' ').first;
     final initial = fullName.isEmpty ? 'M' : fullName[0].toUpperCase();
     final greeting = DateFormatter.greetingForHour(DateTime.now().hour);
 
-    return MultiBlocListener(
-      listeners: [
-        BlocListener<CheckInCubit, CheckInState>(
-          listener: (context, state) {
-            if (state is CheckInError &&
-                (ModalRoute.of(context)?.isCurrent ?? true)) {
-              AppToast.showError(context, state.message);
-            }
-          },
-        ),
-        BlocListener<PredictionCubit, PredictionState>(
-          listener: (context, state) {
-            if (state is PredictionError &&
-                (ModalRoute.of(context)?.isCurrent ?? true)) {
-              AppToast.showError(context, state.message);
-            }
-          },
-        ),
-      ],
+    return BlocListener<CheckInCubit, CheckInState>(
+      listener: (context, state) {
+        if (state is CheckInError &&
+            (ModalRoute.of(context)?.isCurrent ?? true)) {
+          AppToast.showError(context, state.message);
+        }
+      },
       child: SafeArea(
         child: BlocBuilder<CheckInCubit, CheckInState>(
           builder: (context, checkInState) {
-            return BlocBuilder<PredictionCubit, PredictionState>(
-              builder: (context, predictionState) {
-                final isLoading =
-                    checkInState is CheckInLoading ||
-                    checkInState is CheckInInitial ||
-                    predictionState is PredictionLoading ||
-                    predictionState is PredictionInitial;
+            final isLoading =
+                checkInState is CheckInLoading || checkInState is CheckInInitial;
 
-                if (isLoading) {
-                  return SingleChildScrollView(
-                    padding: EdgeInsets.all(AppSpacing.pageMargin.w),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        HomeHeader(
-                          greeting: greeting,
-                          displayName: displayName,
-                          initial: initial,
-                          onAvatarTap: () =>
-                              context.goNamed(AppRoutes.profileName),
-                        ),
-                        SizedBox(height: AppSpacing.gutterLg.h),
-                        const AppShimmerCard(height: 170),
-                        SizedBox(height: AppSpacing.gutterMd.h),
-                        const AppShimmerCard(height: 100),
-                        SizedBox(height: AppSpacing.gutterMd.h),
-                        const AppShimmerCard(height: 60),
-                      ],
+            if (isLoading) {
+              return SingleChildScrollView(
+                padding: EdgeInsets.all(AppSpacing.pageMargin.w),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    HomeHeader(
+                      greeting: greeting,
+                      displayName: displayName,
+                      initial: initial,
+                      onAvatarTap: () => context.goNamed(AppRoutes.profileName),
                     ),
-                  );
-                }
+                    SizedBox(height: AppSpacing.gutterLg.h),
+                    const AppShimmerCard(height: 170),
+                    SizedBox(height: AppSpacing.gutterMd.h),
+                    const AppShimmerCard(height: 100),
+                    SizedBox(height: AppSpacing.gutterMd.h),
+                    const AppShimmerCard(height: 60),
+                  ],
+                ),
+              );
+            }
 
-                if (checkInState is CheckInError ||
-                    predictionState is PredictionError) {
-                  final errorMessage = checkInState is CheckInError
-                      ? checkInState.message
-                      : (predictionState as PredictionError).message;
-                  return AppEmptyStateWidget(
-                    icon: Icons.cloud_off_rounded,
-                    title: 'Unable to load your dashboard',
-                    description: errorMessage,
-                    primaryButtonLabel: 'Try again',
-                    onPrimaryPressed: _refreshDashboard,
-                  );
-                }
+            if (checkInState is CheckInError) {
+              return AppEmptyStateWidget(
+                icon: Icons.cloud_off_rounded,
+                title: 'Unable to load your dashboard',
+                description: checkInState.message,
+                primaryButtonLabel: 'Try again',
+                onPrimaryPressed: _refreshDashboard,
+              );
+            }
 
-                final availability = checkInState is CheckInSuccess
-                    ? checkInState.availability
-                    : null;
+            final successState = checkInState is CheckInSuccess
+                ? checkInState
+                : null;
+            final availability = successState?.availability;
 
-                if (availability == null) {
-                  return AppEmptyStateWidget(
-                    icon: Icons.refresh_rounded,
-                    title: 'Checking your weekly window',
-                    description: 'Tap below to refresh your check-in status.',
-                    primaryButtonLabel: 'Refresh',
-                    onPrimaryPressed: _refreshDashboard,
-                  );
-                }
+            if (availability == null) {
+              return AppEmptyStateWidget(
+                icon: Icons.refresh_rounded,
+                title: 'Checking your weekly window',
+                description: 'Tap below to refresh your check-in status.',
+                primaryButtonLabel: 'Refresh',
+                onPrimaryPressed: _refreshDashboard,
+              );
+            }
 
-                final PredictionEntity? prediction =
-                    predictionState is PredictionSuccess
-                    ? predictionState.prediction
-                    : null;
+            final dashboard = successState?.dashboard;
+            final PredictionEntity? prediction = dashboard?.latestPrediction;
+            final double? delta =
+                dashboard?.burnRateScoreDifference ??
+                prediction?.deltaFromLastWeek;
 
-                final nextOpenLabel = availability.nextOpenDate != null
-                    ? DateFormatter.monthDay(availability.nextOpenDate!)
-                    : '';
-                final nextStatValue =
-                    availability.isOpen || availability.nextOpenDate == null
-                    ? 'Open now'
-                    : nextOpenLabel;
+            final nextOpenLabel = availability.nextOpenDate != null
+                ? DateFormatter.monthDay(availability.nextOpenDate!)
+                : '';
+            final nextStatValue =
+                availability.isOpen || availability.nextOpenDate == null
+                ? 'Open now'
+                : nextOpenLabel;
 
-                return RefreshIndicator(
-                  color: AppColors.primary,
-                  backgroundColor: AppColors.surfaceCard,
-                  onRefresh: () async => _refreshDashboard(),
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: AppSpacing.pageMargin.w,
+            return RefreshIndicator(
+              color: AppColors.primary,
+              backgroundColor: AppColors.surfaceCard,
+              onRefresh: () async => _refreshDashboard(),
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.symmetric(
+                  horizontal: AppSpacing.pageMargin.w,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(height: AppSpacing.gutterLg.h),
+                    HomeHeader(
+                      greeting: greeting,
+                      displayName: displayName,
+                      initial: initial,
+                      onAvatarTap: () => context.goNamed(AppRoutes.profileName),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SizedBox(height: AppSpacing.gutterLg.h),
-                        HomeHeader(
-                          greeting: greeting,
-                          displayName: displayName,
-                          initial: initial,
-                          onAvatarTap: () =>
-                              context.goNamed(AppRoutes.profileName),
+                    SizedBox(height: AppSpacing.gutterLg.h),
+                    if (prediction != null) ...[
+                      BurnRateSummaryCard(
+                        burnRate: prediction.burnRate,
+                        levelLabel: prediction.level.label,
+                        subtitle: DateFormatter.relativeCheckInLabel(
+                          prediction.createdAt,
                         ),
-                        SizedBox(height: AppSpacing.gutterLg.h),
-                        if (prediction != null) ...[
-                          BurnRateSummaryCard(
-                            burnRate: prediction.burnRate,
-                            levelLabel: prediction.level.label,
-                            subtitle: DateFormatter.relativeCheckInLabel(
-                              prediction.createdAt,
+                      ),
+                      SizedBox(height: AppSpacing.gutterMd.h),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: HomeStatCard(
+                              label: 'Since last week',
+                              value: _formatDelta(delta),
+                              valueColor: _deltaColor(delta),
                             ),
                           ),
-                          SizedBox(height: AppSpacing.gutterMd.h),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: HomeStatCard(
-                                  label: 'Since last week',
-                                  value: _formatDelta(
-                                    prediction.deltaFromLastWeek,
-                                  ),
-                                  valueColor: _deltaColor(
-                                    prediction.deltaFromLastWeek,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(width: AppSpacing.gutterMd.w),
-                              Expanded(
-                                child: HomeStatCard(
-                                  label: 'Next check-in',
-                                  value: nextStatValue,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ] else ...[
-                          FirstCheckInPromptCard(
-                            onStartCheckIn: () =>
-                                context.goNamed(AppRoutes.weeklyCheckInName),
+                          SizedBox(width: AppSpacing.gutterMd.w),
+                          Expanded(
+                            child: HomeStatCard(
+                              label: 'Next check-in',
+                              value: nextStatValue,
+                            ),
                           ),
                         ],
-                        if (prediction != null) ...[
-                          SizedBox(height: AppSpacing.gutterLg.h),
-                          HomeCheckInCard(
-                            availability: availability,
-                            nextOpenLabel: nextOpenLabel,
-                            onStartCheckIn: () =>
-                                context.goNamed(AppRoutes.weeklyCheckInName),
-                            onViewResult: () =>
-                                context.pushNamed(AppRoutes.resultName),
-                          ),
-                        ],
-                        SizedBox(height: AppSpacing.gutterMd.h),
-                        Text(
-                          'A model estimate, not a medical diagnosis.',
-                          textAlign: TextAlign.center,
-                          style: AppTextStyle.labelSm,
+                      ),
+                    ] else ...[
+                      FirstCheckInPromptCard(
+                        onStartCheckIn: () =>
+                            context.goNamed(AppRoutes.weeklyCheckInName),
+                      ),
+                    ],
+                    if (prediction != null) ...[
+                      SizedBox(height: AppSpacing.gutterLg.h),
+                      HomeCheckInCard(
+                        availability: availability,
+                        nextOpenLabel: nextOpenLabel,
+                        onStartCheckIn: () =>
+                            context.goNamed(AppRoutes.weeklyCheckInName),
+                        onViewResult: () => context.pushNamed(
+                          AppRoutes.resultName,
+                          extra: prediction,
                         ),
-                        SizedBox(height: AppSpacing.gutterLg.h),
-                      ],
+                      ),
+                    ],
+                    SizedBox(height: AppSpacing.gutterMd.h),
+                    Text(
+                      'A model estimate, not a medical diagnosis.',
+                      textAlign: TextAlign.center,
+                      style: AppTextStyle.labelSm,
                     ),
-                  ),
-                );
-              },
+                    SizedBox(height: AppSpacing.gutterLg.h),
+                  ],
+                ),
+              ),
             );
           },
         ),

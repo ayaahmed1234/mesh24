@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_style.dart';
@@ -16,13 +17,26 @@ class WorkProfileSummaryCard extends StatelessWidget {
 
   final WorkProfileEntity profile;
 
+  String _formatHours(double hours) {
+    if (hours == hours.roundToDouble()) {
+      return hours.toInt().toString();
+    }
+    return hours
+        .toStringAsFixed(AppConfig.workHoursMaxDecimals)
+        .replaceFirst(RegExp(r'0+$'), '')
+        .replaceFirst(RegExp(r'\.$'), '');
+  }
+
   @override
   Widget build(BuildContext context) {
     final rows = [
       (label: 'Gender', value: profile.gender.label),
       (label: 'Company type', value: profile.companyType.label),
       (label: 'Job level', value: '${profile.jobLevel}'),
-      (label: 'Work hours per day', value: '${profile.workHoursPerDay} hours'),
+      (
+        label: 'Work hours per day',
+        value: '${_formatHours(profile.workHoursPerDay)} hours',
+      ),
       (
         label: 'Work-from-home setup',
         value: profile.hasWfhSetup ? 'Yes' : 'No',

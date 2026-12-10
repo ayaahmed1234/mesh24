@@ -17,6 +17,7 @@ class ErrorStateWidget extends StatelessWidget {
     required this.onTryAgain,
     required this.backToHomeLabel,
     required this.onBackToHome,
+    this.isTryingAgain = false,
   });
 
   final IconData icon;
@@ -26,6 +27,7 @@ class ErrorStateWidget extends StatelessWidget {
   final VoidCallback onTryAgain;
   final String backToHomeLabel;
   final VoidCallback onBackToHome;
+  final bool isTryingAgain;
 
   @override
   Widget build(BuildContext context) {
@@ -80,7 +82,8 @@ class ErrorStateWidget extends StatelessWidget {
                   SizedBox(height: AppSpacing.gutterLg.h),
                   AppButton(
                     label: tryAgainLabel,
-                    onPressed: onTryAgain,
+                    isLoading: isTryingAgain,
+                    onPressed: isTryingAgain ? null : onTryAgain,
                   ),
                   SizedBox(height: AppSpacing.gutterSm.h),
                   AppButton(

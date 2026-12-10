@@ -32,9 +32,7 @@ class SteadyApp extends StatelessWidget {
           providers: [
             BlocProvider<AuthCubit>(create: (_) => sl<AuthCubit>()),
             BlocProvider<ProfileCubit>(create: (_) => sl<ProfileCubit>()),
-            BlocProvider<CheckInCubit>(
-              create: (_) => sl<CheckInCubit>()..loadAvailability(),
-            ),
+            BlocProvider<CheckInCubit>(create: (_) => sl<CheckInCubit>()),
             BlocProvider<PredictionCubit>(
               create: (_) => sl<PredictionCubit>(),
             ),

@@ -14,11 +14,13 @@ import '../../../../core/widgets/app_empty_state_widget.dart';
 import '../../../../core/widgets/app_number_chips.dart';
 import '../../../../core/widgets/app_shimmer.dart';
 import '../../../../core/widgets/app_slider.dart';
-import '../../../../core/widgets/app_toast.dart';
+import '../../../prediction/presentation/cubit/prediction_cubit.dart';
+import '../../../prediction/presentation/cubit/prediction_state.dart';
 import '../../../profile/presentation/cubit/profile_cubit.dart';
 import '../../../profile/presentation/cubit/profile_state.dart';
 import '../cubit/check_in_cubit.dart';
 import '../cubit/check_in_state.dart';
+import '../../domain/entities/check_in_entity.dart';
 import '../widgets/check_in_info_note.dart';
 import '../widgets/check_in_status_state.dart';
 
@@ -34,7 +36,6 @@ class WeeklyCheckInSection extends StatefulWidget {
 class _WeeklyCheckInSectionState extends State<WeeklyCheckInSection> {
   int? _mentalFatigue;
   int? _resourceAllocation;
-  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -52,35 +53,24 @@ class _WeeklyCheckInSectionState extends State<WeeklyCheckInSection> {
   void _submit() {
     final fatigue = _mentalFatigue;
     final allocation = _resourceAllocation;
-    if (fatigue == null || allocation == null || _isSubmitting) return;
-
-    setState(() => _isSubmitting = true);
-    context.read<CheckInCubit>().submitCheckIn(
-      mentalFatigue: fatigue,
-      resourceAllocation: allocation,
-    );
-  }
-
-  void _handleCheckInState(BuildContext context, CheckInState state) {
-    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
-
-    if (state is CheckInError) {
-      if (_isSubmitting) {
-        setState(() => _isSubmitting = false);
-      }
-      AppToast.showError(context, state.message);
+    final isPredictionInFlight =
+        context.read<PredictionCubit>().isSubmittingCheckIn ||
+        context.read<PredictionCubit>().state is PredictionLoading;
+    if (fatigue == null ||
+        allocation == null ||
+        isPredictionInFlight) {
       return;
     }
 
-    if (state is CheckInSuccess &&
-        _isSubmitting &&
-        state.submittedCheckIn != null) {
-      setState(() => _isSubmitting = false);
-      context.pushNamed(
-        AppRoutes.calculatingName,
-        extra: state.submittedCheckIn,
-      );
-    }
+    context.pushNamed(
+      AppRoutes.calculatingName,
+      extra: CheckInEntity(
+        id: '',
+        mentalFatigue: fatigue,
+        resourceAllocation: allocation,
+        submittedAt: DateTime.now(),
+      ),
+    );
   }
 
   @override
@@ -90,12 +80,10 @@ class _WeeklyCheckInSectionState extends State<WeeklyCheckInSection> {
         ? profileState.profile.workHoursPerDay
         : AppConfig.defaultWorkHours;
 
-    return BlocConsumer<CheckInCubit, CheckInState>(
-      listener: _handleCheckInState,
+    return BlocBuilder<CheckInCubit, CheckInState>(
       builder: (context, state) {
         final isInitialLoading =
-            (state is CheckInLoading && !_isSubmitting) ||
-            state is CheckInInitial;
+            state is CheckInLoading || state is CheckInInitial;
 
         if (isInitialLoading) {
           return SingleChildScrollView(
@@ -115,7 +103,7 @@ class _WeeklyCheckInSectionState extends State<WeeklyCheckInSection> {
           );
         }
 
-        if (state is CheckInError && !_isSubmitting) {
+        if (state is CheckInError) {
           return AppEmptyStateWidget(
             icon: Icons.cloud_off_rounded,
             title: 'Unable to load check-in',
@@ -126,7 +114,7 @@ class _WeeklyCheckInSectionState extends State<WeeklyCheckInSection> {
           );
         }
 
-        if (state is CheckInSuccess && !state.availability.isOpen && !_isSubmitting) {
+        if (state is CheckInSuccess && !state.availability.isOpen) {
           final nextOpen = state.availability.nextOpenDate;
           final nextOpenLabel = nextOpen != null
               ? DateFormatter.monthDay(nextOpen)
@@ -134,15 +122,23 @@ class _WeeklyCheckInSectionState extends State<WeeklyCheckInSection> {
           return CheckInStatusState(
             availability: state.availability,
             nextOpenLabel: nextOpenLabel,
-            onViewResult: () => context.pushNamed(AppRoutes.resultName),
+            onViewResult: () => context.pushNamed(
+              AppRoutes.resultName,
+              extra: state.dashboard?.latestPrediction,
+            ),
             onBackHome: () => context.goNamed(AppRoutes.homeName),
           );
         }
 
+        final isPredictionInFlight = context.select<PredictionCubit, bool>(
+          (cubit) =>
+              cubit.isSubmittingCheckIn || cubit.state is PredictionLoading,
+        );
+        final isSubmitting = isPredictionInFlight;
         final canSubmit =
             _mentalFatigue != null &&
             _resourceAllocation != null &&
-            !_isSubmitting;
+            !isSubmitting;
 
         return SafeArea(
           child: SingleChildScrollView(
@@ -219,7 +215,7 @@ class _WeeklyCheckInSectionState extends State<WeeklyCheckInSection> {
                 SizedBox(height: AppSpacing.gutterLg.h),
                 AppButton(
                   label: 'See my estimate',
-                  isLoading: _isSubmitting,
+                  isLoading: isSubmitting,
                   onPressed: canSubmit ? _submit : null,
                 ),
                 SizedBox(height: AppSpacing.gutterMd.h),

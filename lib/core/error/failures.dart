@@ -37,7 +37,25 @@ class UnauthorizedFailure extends Failure {
 }
 
 class ValidationFailure extends Failure {
-  const ValidationFailure({required super.message, super.statusCode = 422});
+  const ValidationFailure({
+    required super.message,
+    super.statusCode = 400,
+    this.fieldErrors = const {},
+    this.detail,
+  });
+
+  final Map<String, List<String>> fieldErrors;
+  final String? detail;
+
+  @override
+  List<Object?> get props => [message, statusCode, fieldErrors, detail];
+}
+
+class EmailAlreadyRegisteredFailure extends Failure {
+  const EmailAlreadyRegisteredFailure({
+    super.message = 'This email is already registered',
+    super.statusCode = 409,
+  });
 }
 
 class CacheFailure extends Failure {

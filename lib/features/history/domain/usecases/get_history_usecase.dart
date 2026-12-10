@@ -1,5 +1,5 @@
 import '../../../../core/api/api_result.dart';
-import '../entities/history_item_entity.dart';
+import '../entities/history_page_entity.dart';
 import '../repositories/history_repository.dart';
 
 class GetHistoryUseCase {
@@ -7,9 +7,15 @@ class GetHistoryUseCase {
 
   final HistoryRepository _repository;
 
-  Future<ApiResult<List<HistoryItemEntity>>> call({
-    bool simulateEmpty = false,
+  Future<ApiResult<HistoryPageEntity>> call({
+    int page = 1,
+    int pageSize = 20,
+    String status = '',
   }) {
-    return _repository.getHistory(simulateEmpty: simulateEmpty);
+    return _repository.getHistoryPage(
+      page: page,
+      pageSize: pageSize,
+      status: status,
+    );
   }
 }

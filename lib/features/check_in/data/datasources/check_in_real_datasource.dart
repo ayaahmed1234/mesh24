@@ -1,18 +1,28 @@
 import '../../../../core/api/api_consumer.dart';
 import '../models/check_in_model.dart';
+import '../models/dashboard_model.dart';
 import 'check_in_remote_datasource.dart';
 
-/// Stub for real backend check-in endpoints.
+/// Real backend datasource for `POST /api/check-ins` and `GET /api/dashboard`.
 class CheckInRealDataSource implements CheckInRemoteDataSource {
   const CheckInRealDataSource(this._apiConsumer);
 
   final ApiConsumer _apiConsumer;
 
   @override
+  Future<DashboardModel> getDashboard() async {
+    final data = await _apiConsumer.get('/api/dashboard');
+    if (data is! Map<String, dynamic>) {
+      return const DashboardModel();
+    }
+    return DashboardModel.fromApiJson(data);
+  }
+
+  @override
   Future<CheckInModel?> getLatestCheckIn() async {
-    final data = await _apiConsumer.get('/check-ins/latest');
-    if (data == null) return null;
-    return CheckInModel.fromJson(data as Map<String, dynamic>);
+    final dashboard = await getDashboard();
+    final latest = dashboard.latestCheckIn;
+    return latest is CheckInModel ? latest : null;
   }
 
   @override
@@ -21,12 +31,12 @@ class CheckInRealDataSource implements CheckInRemoteDataSource {
     required int resourceAllocation,
   }) async {
     final data = await _apiConsumer.post(
-      '/check-ins',
+      '/api/check-ins',
       data: {
-        'mental_fatigue': mentalFatigue,
-        'resource_allocation': resourceAllocation,
+        'mentalFatigueScore': mentalFatigue.toDouble(),
+        'resourceAllocation': resourceAllocation,
       },
     );
-    return CheckInModel.fromJson(data as Map<String, dynamic>);
+    return CheckInModel.fromApiJson(data as Map<String, dynamic>);
   }
 }

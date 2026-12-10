@@ -37,15 +37,31 @@ class ResultContentSection extends StatefulWidget {
 }
 
 class _ResultContentSectionState extends State<ResultContentSection> {
+  bool get _needsFullFetch {
+    final direct = widget.prediction;
+    if (direct == null) return true;
+    return direct.shapFactors.isEmpty && direct.id.isNotEmpty;
+  }
+
+  void _fetchResult() {
+    final cubit = context.read<PredictionCubit>();
+    final checkInId = widget.prediction?.id ?? '';
+    if (checkInId.isNotEmpty) {
+      cubit.loadCheckInPrediction(checkInId: checkInId);
+    } else {
+      cubit.loadLatestPrediction();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
-    if (widget.prediction == null) {
+    if (_needsFullFetch) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         final cubit = context.read<PredictionCubit>();
         if (cubit.state is PredictionInitial) {
-          cubit.loadLatestPrediction();
+          _fetchResult();
         }
       });
     }
@@ -54,7 +70,7 @@ class _ResultContentSectionState extends State<ResultContentSection> {
   @override
   Widget build(BuildContext context) {
     final directPrediction = widget.prediction;
-    if (directPrediction != null) {
+    if (directPrediction != null && !_needsFullFetch) {
       return _ResultBody(prediction: directPrediction);
     }
 
@@ -78,8 +94,7 @@ class _ResultContentSectionState extends State<ResultContentSection> {
               source: AppErrorSource.prediction,
             ),
             primaryButtonLabel: ErrorCopy.tryAgainLabel,
-            onPrimaryPressed: () =>
-                context.read<PredictionCubit>().loadLatestPrediction(),
+            onPrimaryPressed: _fetchResult,
             secondaryButtonLabel: ErrorCopy.backToHomeLabel,
             onSecondaryPressed: () => context.goNamed(AppRoutes.homeName),
           );
@@ -157,7 +172,7 @@ class _ResultBody extends StatelessWidget {
             ),
           ],
           SizedBox(height: AppSpacing.gutterLg.h),
-          const PredictionDisclaimerCard(),
+          PredictionDisclaimerCard(modelNote: prediction.modelNote),
           SizedBox(height: AppSpacing.gutterLg.h),
           AppButton(
             label: PredictionCopy.backToHomeLabel,

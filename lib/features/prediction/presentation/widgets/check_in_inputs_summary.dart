@@ -16,13 +16,13 @@ class CheckInInputsSummary extends StatelessWidget {
     required this.resourceAllocation,
   });
 
-  final int? mentalFatigue;
+  final double? mentalFatigue;
   final int? resourceAllocation;
 
   @override
   Widget build(BuildContext context) {
     final fatigueText = mentalFatigue != null
-        ? '$mentalFatigue / ${AppConfig.mentalFatigueMax}'
+        ? '${mentalFatigue == mentalFatigue!.roundToDouble() ? mentalFatigue!.toInt() : mentalFatigue!.toStringAsFixed(1)} / ${AppConfig.mentalFatigueMax}'
         : '--';
     final allocationText = resourceAllocation != null
         ? '$resourceAllocation / ${AppConfig.resourceAllocationMax}'

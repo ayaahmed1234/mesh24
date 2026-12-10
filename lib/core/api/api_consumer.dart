@@ -11,6 +11,7 @@ abstract class ApiConsumer {
     Object? data,
     Map<String, dynamic>? queryParameters,
     Map<String, String>? headers,
+    Duration? receiveTimeout,
   });
 
   Future<dynamic> put(

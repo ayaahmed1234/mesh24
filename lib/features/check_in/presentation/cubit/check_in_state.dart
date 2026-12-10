@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/check_in_entity.dart';
+import '../../domain/entities/dashboard_entity.dart';
 
 sealed class CheckInState extends Equatable {
   const CheckInState();
@@ -18,13 +19,18 @@ final class CheckInLoading extends CheckInState {
 }
 
 final class CheckInSuccess extends CheckInState {
-  const CheckInSuccess({required this.availability, this.submittedCheckIn});
+  const CheckInSuccess({
+    required this.availability,
+    this.dashboard,
+    this.submittedCheckIn,
+  });
 
   final CheckInAvailabilityEntity availability;
+  final DashboardEntity? dashboard;
   final CheckInEntity? submittedCheckIn;
 
   @override
-  List<Object?> get props => [availability, submittedCheckIn];
+  List<Object?> get props => [availability, dashboard, submittedCheckIn];
 }
 
 final class CheckInEmpty extends CheckInState {

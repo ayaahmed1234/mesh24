@@ -13,6 +13,7 @@ import '../../../../core/utils/app_validators.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_number_chips.dart';
 import '../../../../core/widgets/app_shimmer.dart';
+import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../domain/constants/profile_copy.dart';
 import '../../domain/entities/work_profile_entity.dart';
@@ -20,7 +21,6 @@ import '../cubit/profile_cubit.dart';
 import '../cubit/profile_state.dart';
 import '../widgets/pill_toggle_selector.dart';
 import '../widgets/wfh_setup_card.dart';
-import '../widgets/work_hours_stepper.dart';
 
 /// Work profile form section wired to [ProfileCubit] for loading, validating,
 /// and saving the employee's baseline work details.
@@ -35,20 +35,44 @@ class _WorkProfileFormSectionState extends State<WorkProfileFormSection> {
   Gender _gender = Gender.female;
   CompanyType _companyType = CompanyType.service;
   int _jobLevel = AppConfig.defaultJobLevel;
-  int _workHoursPerDay = AppConfig.defaultWorkHours;
+  double _workHoursPerDay = AppConfig.defaultWorkHours;
   bool _hasWfhSetup = true;
   bool _isSaving = false;
+  late final TextEditingController _workHoursController;
+
+  String? _genderServerError;
+  String? _companyTypeServerError;
+  String? _jobLevelServerError;
+  String? _workHoursServerError;
+  String? _wfhServerError;
 
   @override
   void initState() {
     super.initState();
+    _workHoursController = TextEditingController(
+      text: _formatHours(_workHoursPerDay),
+    );
     final cubit = context.read<ProfileCubit>();
     final currentState = cubit.state;
     if (currentState is ProfileSuccess) {
       _applyProfile(currentState.profile);
-    } else if (currentState is ProfileInitial) {
-      cubit.loadProfile();
     }
+  }
+
+  @override
+  void dispose() {
+    _workHoursController.dispose();
+    super.dispose();
+  }
+
+  String _formatHours(double hours) {
+    if (hours == hours.roundToDouble()) {
+      return hours.toInt().toString();
+    }
+    return hours
+        .toStringAsFixed(AppConfig.workHoursMaxDecimals)
+        .replaceFirst(RegExp(r'0+$'), '')
+        .replaceFirst(RegExp(r'\.$'), '');
   }
 
   void _applyProfile(WorkProfileEntity profile) {
@@ -59,26 +83,48 @@ class _WorkProfileFormSectionState extends State<WorkProfileFormSection> {
       AppConfig.jobLevelMax,
     );
     _workHoursPerDay = profile.workHoursPerDay.clamp(
-      AppConfig.workHoursMin,
-      AppConfig.workHoursMax,
+      AppConfig.workHoursMin.toDouble(),
+      AppConfig.workHoursMax.toDouble(),
     );
+    _workHoursController.text = _formatHours(_workHoursPerDay);
     _hasWfhSetup = profile.hasWfhSetup;
   }
 
+  void _clearServerErrors() {
+    if (_genderServerError != null ||
+        _companyTypeServerError != null ||
+        _jobLevelServerError != null ||
+        _workHoursServerError != null ||
+        _wfhServerError != null) {
+      setState(() {
+        _genderServerError = null;
+        _companyTypeServerError = null;
+        _jobLevelServerError = null;
+        _workHoursServerError = null;
+        _wfhServerError = null;
+      });
+    }
+  }
+
   void _submit() {
+    _clearServerErrors();
+
     final jobLevelError = AppValidators.jobLevel(_jobLevel);
     if (jobLevelError != null) {
-      AppToast.showError(context, jobLevelError);
+      setState(() => _jobLevelServerError = jobLevelError);
       return;
     }
 
-    final workHoursError = AppValidators.workHours(_workHoursPerDay);
+    final workHoursError = AppValidators.workHoursText(
+      _workHoursController.text,
+    );
     if (workHoursError != null) {
-      AppToast.showError(context, workHoursError);
+      setState(() => _workHoursServerError = workHoursError);
       return;
     }
 
-    _isSaving = true;
+    _workHoursPerDay = double.parse(_workHoursController.text.trim());
+    setState(() => _isSaving = true);
     context.read<ProfileCubit>().saveProfile(
       WorkProfileEntity(
         gender: _gender,
@@ -96,15 +142,66 @@ class _WorkProfileFormSectionState extends State<WorkProfileFormSection> {
     if (state is ProfileError) {
       final wasSaving = _isSaving;
       _isSaving = false;
-      AppToast.showError(
-        context,
-        wasSaving
-            ? ProfileCopy.saveErrorMessage
-            : ErrorCopy.messageFor(
-                type: state.errorType,
-                source: AppErrorSource.profile,
-              ),
+      if (!wasSaving) {
+        AppToast.showError(
+          context,
+          ErrorCopy.messageFor(
+            type: state.errorType,
+            source: AppErrorSource.profile,
+          ),
+        );
+        return;
+      }
+
+      final genderErr = state.fieldErrorText('gender');
+      final companyErr = state.fieldErrorText('companyType');
+      final jobLevelErr =
+          state.fieldErrorText('designation') ??
+          state.fieldErrorText('jobLevel');
+      final workHoursErr = state.fieldErrorText('workHoursPerDay');
+      final wfhErr =
+          state.fieldErrorText('wfhSetupAvailable') ??
+          state.fieldErrorText('hasWfhSetup');
+
+      setState(() {
+        _genderServerError = genderErr;
+        _companyTypeServerError = companyErr;
+        _jobLevelServerError = jobLevelErr;
+        _workHoursServerError = workHoursErr;
+        _wfhServerError = wfhErr;
+      });
+
+      const knownFields = {
+        'gender',
+        'companytype',
+        'designation',
+        'joblevel',
+        'workhoursperday',
+        'wfhsetupavailable',
+        'haswfhsetup',
+      };
+      final hasUnmatchedKey = state.fieldErrors.keys.any(
+        (key) => !knownFields.contains(key.toLowerCase()),
       );
+      final hasAnyFieldError =
+          genderErr != null ||
+          companyErr != null ||
+          jobLevelErr != null ||
+          workHoursErr != null ||
+          wfhErr != null;
+
+      if (hasUnmatchedKey || !hasAnyFieldError) {
+        AppToast.showError(
+          context,
+          state.detail ??
+              (state.errorType == AppErrorType.connection
+                  ? ErrorCopy.messageFor(
+                      type: state.errorType,
+                      source: AppErrorSource.profile,
+                    )
+                  : ProfileCopy.saveErrorMessage),
+        );
+      }
       return;
     }
 
@@ -174,9 +271,16 @@ class _WorkProfileFormSectionState extends State<WorkProfileFormSection> {
                       .map((g) => PillToggleOption(value: g, label: g.label))
                       .toList(),
                   selectedValue: _gender,
-                  onSelected: (value) => setState(() => _gender = value),
+                  onSelected: (value) => setState(() {
+                    _gender = value;
+                    _genderServerError = null;
+                  }),
                   style: PillToggleStyle.separated,
                 ),
+                if (_genderServerError != null) ...[
+                  SizedBox(height: AppSpacing.gutterXs.h),
+                  _FieldErrorText(_genderServerError!),
+                ],
                 SizedBox(height: AppSpacing.gutterXs.h),
                 Text(
                   'Used only to improve your prediction.',
@@ -195,9 +299,16 @@ class _WorkProfileFormSectionState extends State<WorkProfileFormSection> {
                       .map((c) => PillToggleOption(value: c, label: c.label))
                       .toList(),
                   selectedValue: _companyType,
-                  onSelected: (value) => setState(() => _companyType = value),
+                  onSelected: (value) => setState(() {
+                    _companyType = value;
+                    _companyTypeServerError = null;
+                  }),
                   style: PillToggleStyle.segmented,
                 ),
+                if (_companyTypeServerError != null) ...[
+                  SizedBox(height: AppSpacing.gutterXs.h),
+                  _FieldErrorText(_companyTypeServerError!),
+                ],
                 SizedBox(height: AppSpacing.gutterLg.h),
                 Text(
                   'Job level',
@@ -210,8 +321,15 @@ class _WorkProfileFormSectionState extends State<WorkProfileFormSection> {
                   min: AppConfig.jobLevelMin,
                   max: AppConfig.jobLevelMax,
                   selectedValue: _jobLevel,
-                  onSelected: (value) => setState(() => _jobLevel = value),
+                  onSelected: (value) => setState(() {
+                    _jobLevel = value;
+                    _jobLevelServerError = null;
+                  }),
                 ),
+                if (_jobLevelServerError != null) ...[
+                  SizedBox(height: AppSpacing.gutterXs.h),
+                  _FieldErrorText(_jobLevelServerError!),
+                ],
                 SizedBox(height: AppSpacing.gutterLg.h),
                 Text(
                   'Work hours per day',
@@ -220,18 +338,31 @@ class _WorkProfileFormSectionState extends State<WorkProfileFormSection> {
                   ),
                 ),
                 SizedBox(height: AppSpacing.gutterSm.h),
-                WorkHoursStepper(
-                  value: _workHoursPerDay,
-                  min: AppConfig.workHoursMin,
-                  max: AppConfig.workHoursMax,
-                  onChanged: (value) =>
-                      setState(() => _workHoursPerDay = value),
+                AppTextField(
+                  controller: _workHoursController,
+                  hintText: 'e.g. 7.5',
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  errorText: _workHoursServerError,
+                  onChanged: (_) {
+                    if (_workHoursServerError != null) {
+                      setState(() => _workHoursServerError = null);
+                    }
+                  },
                 ),
                 SizedBox(height: AppSpacing.gutterMd.h),
                 WfhSetupCard(
                   value: _hasWfhSetup,
-                  onChanged: (value) => setState(() => _hasWfhSetup = value),
+                  onChanged: (value) => setState(() {
+                    _hasWfhSetup = value;
+                    _wfhServerError = null;
+                  }),
                 ),
+                if (_wfhServerError != null) ...[
+                  SizedBox(height: AppSpacing.gutterXs.h),
+                  _FieldErrorText(_wfhServerError!),
+                ],
                 SizedBox(height: AppSpacing.gutterXl.h),
                 AppButton(
                   label: 'Save profile',
@@ -244,6 +375,20 @@ class _WorkProfileFormSectionState extends State<WorkProfileFormSection> {
           ),
         );
       },
+    );
+  }
+}
+
+class _FieldErrorText extends StatelessWidget {
+  const _FieldErrorText(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      message,
+      style: AppTextStyle.labelSm.copyWith(color: AppColors.increase),
     );
   }
 }

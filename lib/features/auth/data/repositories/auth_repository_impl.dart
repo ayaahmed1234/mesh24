@@ -30,12 +30,14 @@ class AuthRepositoryImpl implements AuthRepository {
     required String fullName,
     required String email,
     required String password,
+    String? confirmPassword,
   }) async {
     try {
       final user = await _remoteDataSource.createAccount(
         fullName: fullName,
         email: email,
         password: password,
+        confirmPassword: confirmPassword,
       );
       return ApiResult.success(user);
     } catch (e) {
@@ -47,6 +49,39 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<ApiResult<void>> forgotPassword({required String email}) async {
     try {
       await _remoteDataSource.forgotPassword(email: email);
+      return const ApiResult.success(null);
+    } catch (e) {
+      return ApiResult.failure(ErrorHandler.handle(e));
+    }
+  }
+
+  @override
+  Future<ApiResult<void>> verifyResetOtp({
+    required String email,
+    required String otp,
+  }) async {
+    try {
+      await _remoteDataSource.verifyResetOtp(email: email, otp: otp);
+      return const ApiResult.success(null);
+    } catch (e) {
+      return ApiResult.failure(ErrorHandler.handle(e));
+    }
+  }
+
+  @override
+  Future<ApiResult<void>> resetPassword({
+    required String email,
+    required String otp,
+    required String newPassword,
+    required String confirmNewPassword,
+  }) async {
+    try {
+      await _remoteDataSource.resetPassword(
+        email: email,
+        otp: otp,
+        newPassword: newPassword,
+        confirmNewPassword: confirmNewPassword,
+      );
       return const ApiResult.success(null);
     } catch (e) {
       return ApiResult.failure(ErrorHandler.handle(e));

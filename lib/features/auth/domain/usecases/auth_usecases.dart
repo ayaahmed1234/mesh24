@@ -24,11 +24,13 @@ class CreateAccountUseCase {
     required String fullName,
     required String email,
     required String password,
+    String? confirmPassword,
   }) {
     return _repository.createAccount(
       fullName: fullName,
       email: email,
       password: password,
+      confirmPassword: confirmPassword,
     );
   }
 }
@@ -40,6 +42,36 @@ class ForgotPasswordUseCase {
 
   Future<ApiResult<void>> call({required String email}) {
     return _repository.forgotPassword(email: email);
+  }
+}
+
+class VerifyResetOtpUseCase {
+  const VerifyResetOtpUseCase(this._repository);
+
+  final AuthRepository _repository;
+
+  Future<ApiResult<void>> call({required String email, required String otp}) {
+    return _repository.verifyResetOtp(email: email, otp: otp);
+  }
+}
+
+class ResetPasswordUseCase {
+  const ResetPasswordUseCase(this._repository);
+
+  final AuthRepository _repository;
+
+  Future<ApiResult<void>> call({
+    required String email,
+    required String otp,
+    required String newPassword,
+    required String confirmNewPassword,
+  }) {
+    return _repository.resetPassword(
+      email: email,
+      otp: otp,
+      newPassword: newPassword,
+      confirmNewPassword: confirmNewPassword,
+    );
   }
 }
 

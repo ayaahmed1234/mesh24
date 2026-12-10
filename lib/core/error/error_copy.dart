@@ -24,10 +24,14 @@ class ErrorRouteArgs {
   const ErrorRouteArgs({
     this.errorType = AppErrorType.generic,
     this.source = AppErrorSource.prediction,
+    this.mayHaveBeenReceived = false,
+    this.submitStartedAtUtc,
   });
 
   final AppErrorType errorType;
   final AppErrorSource source;
+  final bool mayHaveBeenReceived;
+  final DateTime? submitStartedAtUtc;
 }
 
 /// Centralized user-facing copy for the Error screen and inline error states.
@@ -38,6 +42,11 @@ class ErrorCopy {
 
   static const String tryAgainLabel = 'Try again';
   static const String backToHomeLabel = 'Back to home';
+  static const String checkInMayHaveBeenReceivedTitle =
+      'Your check-in may\nhave been received';
+  static const String checkInMayHaveBeenReceivedMessage =
+      'Connection was interrupted while waiting for your estimate. '
+      'Your check-in may have been received—tap Try again to check before resubmitting.';
 
   static String appBarTitleForSource(AppErrorSource source) {
     return switch (source) {

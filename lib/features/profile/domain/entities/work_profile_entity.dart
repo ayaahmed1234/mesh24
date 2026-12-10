@@ -24,20 +24,26 @@ class WorkProfileEntity extends Equatable {
     required this.jobLevel,
     required this.workHoursPerDay,
     required this.hasWfhSetup,
+    this.createdAtUtc,
+    this.updatedAtUtc,
   });
 
   final Gender gender;
   final CompanyType companyType;
   final int jobLevel;
-  final int workHoursPerDay;
+  final double workHoursPerDay;
   final bool hasWfhSetup;
+  final DateTime? createdAtUtc;
+  final DateTime? updatedAtUtc;
 
   WorkProfileEntity copyWith({
     Gender? gender,
     CompanyType? companyType,
     int? jobLevel,
-    int? workHoursPerDay,
+    double? workHoursPerDay,
     bool? hasWfhSetup,
+    DateTime? createdAtUtc,
+    DateTime? updatedAtUtc,
   }) {
     return WorkProfileEntity(
       gender: gender ?? this.gender,
@@ -45,6 +51,8 @@ class WorkProfileEntity extends Equatable {
       jobLevel: jobLevel ?? this.jobLevel,
       workHoursPerDay: workHoursPerDay ?? this.workHoursPerDay,
       hasWfhSetup: hasWfhSetup ?? this.hasWfhSetup,
+      createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+      updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
     );
   }
 
@@ -55,5 +63,7 @@ class WorkProfileEntity extends Equatable {
     jobLevel,
     workHoursPerDay,
     hasWfhSetup,
+    createdAtUtc,
+    updatedAtUtc,
   ];
 }

@@ -8,27 +8,29 @@ import '../../../../core/utils/date_formatter.dart';
 import '../../../prediction/domain/entities/prediction_entity.dart';
 import '../../domain/entities/history_item_entity.dart';
 
-/// Single row representing a past weekly burn rate estimate.
+/// Single row representing a past weekly burn rate check-in.
 class HistoryListItem extends StatelessWidget {
   const HistoryListItem({
     super.key,
     required this.item,
-    required this.onTap,
+    this.onTap,
   });
 
   final HistoryItemEntity item;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final level = BurnRateLevel.fromScore(item.burnRate);
-    final dateLabel = DateFormatter.historyDate(item.recordedAt);
-    final factorText = item.topFactor.trim().isNotEmpty
-        ? 'Top factor: ${item.topFactor}'
-        : 'Model estimate';
+    final dateLabel = DateFormatter.historyDateTime(item.recordedAt);
+    final isCompleted = item.hasCompletedScore;
+    final subtitleText = isCompleted
+        ? (item.topFactor.trim().isNotEmpty
+              ? 'Top factor: ${item.topFactor}'
+              : 'Model estimate')
+        : _nonCompletedSubtitle(item.processingStatus);
 
     return InkWell(
-      onTap: onTap,
+      onTap: isCompleted ? onTap : null,
       borderRadius: BorderRadius.circular(AppRadius.md.r),
       child: Padding(
         padding: EdgeInsets.symmetric(vertical: AppSpacing.gutterMd.h),
@@ -46,7 +48,7 @@ class HistoryListItem extends StatelessWidget {
                   ),
                   SizedBox(height: AppSpacing.gutterXs.h),
                   Text(
-                    factorText,
+                    subtitleText,
                     style: AppTextStyle.bodyMd,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -55,16 +57,29 @@ class HistoryListItem extends StatelessWidget {
               ),
             ),
             SizedBox(width: AppSpacing.gutterSm.w),
-            _HistoryLevelBadge(level: level),
-            SizedBox(width: AppSpacing.gutterMd.w),
-            Text(
-              item.burnRate.toStringAsFixed(2),
-              style: AppTextStyle.titleMd,
-            ),
+            if (isCompleted) ...[
+              _HistoryLevelBadge(
+                level:
+                    item.level ?? BurnRateLevel.fromScore(item.burnRate ?? 0.0),
+              ),
+              SizedBox(width: AppSpacing.gutterMd.w),
+              Text(
+                '${(item.burnRate! * 100).toStringAsFixed(2)}%',
+                style: AppTextStyle.titleMd,
+              ),
+            ] else
+              _HistoryStatusBadge(status: item.processingStatus),
           ],
         ),
       ),
     );
+  }
+
+  String _nonCompletedSubtitle(String status) {
+    if (status == 'Pending') {
+      return 'Processing estimate';
+    }
+    return 'Estimate unavailable';
   }
 }
 
@@ -103,6 +118,36 @@ class _HistoryLevelBadge extends StatelessWidget {
         level.label,
         style: AppTextStyle.labelSm.copyWith(
           color: textColor,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+class _HistoryStatusBadge extends StatelessWidget {
+  const _HistoryStatusBadge({required this.status});
+
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final isFailed = status == 'Failed';
+    final label = status.isNotEmpty ? status : 'Unavailable';
+
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: AppSpacing.gutterMd.w,
+        vertical: AppSpacing.gutterXs.h,
+      ),
+      decoration: BoxDecoration(
+        color: isFailed ? AppColors.increaseSoft : AppColors.accentSoft,
+        borderRadius: BorderRadius.circular(AppRadius.full.r),
+      ),
+      child: Text(
+        label,
+        style: AppTextStyle.labelSm.copyWith(
+          color: isFailed ? AppColors.increase : AppColors.primary,
           fontWeight: FontWeight.w600,
         ),
       ),
